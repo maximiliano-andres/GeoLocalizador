@@ -7,14 +7,14 @@
 | Dimensión             | Resumen                                                                                                                                                                                                                                                                                                                       |
 | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **El problema**  | Confirmar dónde está un equipo en terreno, validar una entrega o asistir a un usuario remoto suele implicar pasos manuales propensos a error (copiar coordenadas o enviar ubicaciones por mensajería informal).                                                                                                            |
-| **La solución** | Un panel web que genera un enlace único con vencimiento, lo envía por correo si se desea y, tras el permiso explícito del navegador, guarda las coordenadas y genera un acceso directo al mapa.                                                                                                                            |
-| **Para quién**  | Equipos de soporte técnico, operaciones en terreno, logística o administradores que necesitan validar la ubicación de dispositivos propios o asistidos.                                                                                                                                                                    |
-| **Seguridad**    | El navegador siempre pide permiso explícito al usuario (`Geolocation API`), los enlaces expiran y son de un solo uso, el panel administrativo soporta clave de acceso (`APP_ADMIN_KEY` / `X-Admin-Key`), las credenciales SMTP viven en `.env` con `STARTTLS` y los errores técnicos nunca se exponen al cliente. |
-| **Alcance**      | Aplicación full-stack con API REST, base de datos H2 persistente en archivo (y perfil `prod` listo para PostgreSQL), fechas en UTC (`Instant`), página pública de consentimiento, panel en React por secciones y 12 pruebas automatizadas.                                                                             |
+| **La solución** | Un panel web con **Mapa dominante (Leaflet) + Panel lateral** que genera enlaces de un solo uso y **Links Maestros por País/Zona** con PIN cifrado, captura GPS de alta precisión, dirección legible, metadatos del dispositivo y un **Inspector de IP** (GeoIP + RDAP + PTR). |
+| **Para quién**  | Equipos de soporte técnico, operaciones en terreno, logística o administradores que necesitan validar la ubicación y los datos de red de dispositivos propios o asistidos. |
+| **Seguridad**    | Consentimiento explícito del navegador (`Geolocation API`), enlaces de un solo uso o Links Maestros con **PIN SHA-256 + salt** y bloqueo anti fuerza bruta, protección administrativa `APP_ADMIN_KEY` (`X-Admin-Key`), anti-SSRF en el Inspector de IP y SMTP `STARTTLS`. |
+| **Alcance**      | Aplicación full-stack (Spring Boot + React + Leaflet) de **captura puntual con consentimiento** (no rastreo 24/7 en segundo plano), con fechas en UTC (`Instant`), perfil `prod`, geocodificación inversa, Inspector de IP y **18 pruebas automatizadas**. |
 
 > [!IMPORTANT]
-> **Modalidad de uso: panel administrativo con clave opcional (`APP_ADMIN_KEY`).**
-> En local funciona sin fricción si `APP_ADMIN_KEY` está vacía. Al exponer la app a internet (Cloudflare Tunnel, Render, Cloud Run), define `APP_ADMIN_KEY` en `.env` y `SPRING_PROFILES_ACTIVE=prod`: solo las rutas del receptor (`/compartir/{token}` y su API por token) quedan públicas, mientras que listar y crear enlaces exigen el encabezado `X-Admin-Key` y desbloqueo en el panel.
+> **Modalidad de uso: captura puntual con consentimiento y panel protegido opcionalmente (`APP_ADMIN_KEY`).**
+> En local funciona sin fricción si `APP_ADMIN_KEY` está vacía. Al exponer la app a internet (Cloudflare Tunnel, Render, Cloud Run), define `APP_ADMIN_KEY` en `.env` y `SPRING_PROFILES_ACTIVE=prod`: solo las rutas del receptor (`/compartir/{token}`, `/maestro/{token}` y sus endpoints de envío por token) quedan públicas, mientras que listar, crear, revocar, eliminar e inspeccionar IPs exigen `X-Admin-Key`.
 
 ---
 
@@ -54,26 +54,27 @@
 
 |      | Funcionalidad                                | Qué permite hacer                                                                                                                                                                                               |
 | :--: | :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🗂️ | **Panel por secciones (Ley de Fitts)** | Vista dividida en tiempo real entre **Sin sincronizar** y **Sincronizados**, historial **Vencidos** separado, barra de tasa de sincronización activa y botón rápido `＋ Nueva solicitud`. |
-|  🔗  | **Enlaces temporales de un solo uso**  | Generar un enlace para un equipo específico (ej. *"Laptop Oficina 04"*) con vencimiento configurable entre 1 minuto y 24 horas y envío por WhatsApp o copia en 1 clic.                                       |
-| ✉️ | **Envío automático por correo**      | Si ingresas un correo de destino, el sistema envía el enlace automáticamente desde tu cuenta de Gmail sin salir del panel.                                                                                     |
-| 🛡️ | **Consentimiento transparente**        | Quien abre el enlace ve el motivo de la solicitud y debe presionar un botón y aceptar el permiso del navegador; nunca se captura nada de forma oculta.                                                          |
-| 🗺️ | **Visualización en mapa integrado**   | Una vez sincronizado, muestra latitud, longitud, precisión estimada en metros, mapa OpenStreetMap embebido en la tarjeta y accesos directos a OpenStreetMap y Google Maps.                                      |
-|  🔄  | **Monitoreo automático**              | El panel actualiza el listado cada 10 segundos (activable/desactivable) mostrando la hora exacta de la última sincronización.                                                                                  |
-|  📏  | **Cálculo de distancias y cercanía** | Consultar la distancia en kilómetros entre dos puntos o listar ubicaciones guardadas dentro de un radio determinado.                                                                                            |
+| 🗺️ | **Mapa dominante + Panel lateral (Ley de Fitts)** | Mapa interactivo **Leaflet** a pantalla completa con **círculo de radio de precisión real en metros**, vista **"Ver todos (N)"**, barras ancladas sin superposición y secciones/dispositivos colapsables individualmente. |
+| 🌍 | **Links Maestros por País y Zona (`/maestro/{token}`)** | Genera un enlace reutilizable para flotas móviles por país/zona con **PIN obligatorio (SHA-256)**, auto-llenado de datos del dispositivo y **calibración GPS multi-muestra (`watchPosition`)** para máxima precisión. |
+| 🔍 | **Inspector de IP con cruce GPS vs. IP** | Haz clic en cualquier chip `🔍 IP ...` (o usa el botón `🔍`) para ver **GeoIP**, **RDAP oficial** (bloque CIDR, titular legal, registro regional, contacto de abuso), **DNS inverso (PTR)**, distancia GPS↔IP y resaltado `★ Dato clave`. |
+| 📍 | **Dirección legible y datos del equipo** | Geocodificación inversa automática (Nominatim) + captura transparente de tipo de dispositivo, sistema operativo, navegador, resolución, zona horaria e IP real (`CF-Connecting-IP` / `X-Forwarded-For`). |
+| 🔗 | **Enlaces temporales con ciclo de vida completo** | Crear con expiración (1 min–24 h), compartir por WhatsApp o correo **HTML profesional** con envío resiliente (si falla SMTP el enlace se conserva y permite **Reintentar**), **Revocar** y **Eliminar**. |
+| 🛡️ | **Consentimiento transparente** | Tanto `compartir.html` como `maestro.html` muestran qué datos del equipo se reportarán y exigen acción manual y permiso nativo del navegador. |
+| 📏 | **Cálculo de distancias y cercanía** | Consultar la distancia en kilómetros entre dos puntos o listar ubicaciones guardadas dentro de un radio determinado. |
 
 ### Para el perfil técnico
 
-|      | Funcionalidad                                            | Detalle técnico                                                                                                                                                                                           |
-| :--: | :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  🌐  | **API REST de enlaces (`/api/enlaces`)**         | `POST /api/enlaces`, `GET /api/enlaces`, `GET /api/enlaces/{token}`, `POST /api/enlaces/{token}/ubicacion` y forward web en `GET /compartir/{token}`.                                            |
-|  🔐  | **Protección del panel (`AdminKeyFilter`)**     | `OncePerRequestFilter` que valida `X-Admin-Key` en tiempo constante (`MessageDigest.isEqual`) cuando `APP_ADMIN_KEY` está configurada, sin bloquear CORS (`OPTIONS`) ni `/compartir/{token}`. |
-|  🕒  | **Fechas UTC consistentes (`Instant`)**          | `EnlaceUbicacion` y `EnlaceResponse` usan `java.time.Instant` (ISO-8601 UTC), evitando desfases de zona horaria entre servidor y navegador.                                                          |
-|  📌  | **API REST de ubicaciones (`/api/ubicaciones`)** | CRUD completo (`GET`, `GET /{id}`, `POST`, `DELETE /{id}`), búsqueda radial (`GET /cercanas`) y distancia Haversine (`GET /distancia`).                                                       |
-|  🧭  | **Cálculo geodésico (Haversine)**                | Implementado en `GeolocalizacionService` con radio terrestre de `6371.0 km`, ordenamiento ascendente por distancia y redondeo a 2 decimales.                                                           |
-| 🗄️ | **Persistencia JPA + perfiles `dev`/`prod`**   | H2 persistente en local (`./data/geolocalizadordb`) y `application-prod.properties` que apaga `/h2-console`/`show-sql` y admite otra BD vía variables de entorno.                                 |
-| ⚛️ | **Frontend React + Vite con proxy**                | Proxy integrado en `vite.config.js` (`/api` y `/compartir` → `localhost:8080`), CORS explícito en `CorsConfig` y desbloqueo por `sessionStorage` ante `401`.                               |
-|  🚨  | **Manejo centralizado de errores**                 | `@RestControllerAdvice` (`GlobalExceptionHandler`) traduce `400`, `404`, `409` y `502` a JSON uniforme y registra detalles SMTP solo en logs del servidor.                                     |
+| | Funcionalidad | Detalle técnico |
+| :-: | :--- | :--- |
+| 🌐 | **API REST de enlaces (`/api/enlaces`)** | `POST`, `GET`, `GET /{token}`, `POST /{token}/ubicacion`, `PATCH /{token}/revocar`, `POST /{token}/reenviar-correo`, `DELETE /{token}` y vista `/compartir/{token}`. |
+| 🌍 | **API REST de Links Maestros (`/api/maestros`)** | `POST`, `GET`, `GET /{token}`, `POST /{token}/registrar`, `PATCH /{token}/revocar`, `DELETE /{token}` y vista `/maestro/{token}`. PIN con hash `SHA-256` + salt y bloqueo anti fuerza bruta (5 fallos / 5 min). |
+| 🔍 | **Inspector de IP seguro (`/api/ip?ip=...`)** | `IpInfoService` ejecuta **GeoIP (`ipinfo.io` / `ipwho.is`) + RDAP oficial (`rdap.org`) + PTR (`InetAddress`)** en paralelo (`CompletableFuture`) con caché de 15 min y bloqueo anti-SSRF de IPs privadas/hostnames. |
+| 📍 | **Geocodificación inversa (`GeocodificacionInversaService`)** | Consulta Nominatim (OpenStreetMap) con timeout de 3s y fallback seguro (`null` si falla), desactivada en tests. |
+| ✉️ | **Correo HTML resiliente (`CorreoService`)** | `MimeMessageHelper` (HTML + texto plano con `HtmlUtils.htmlEscape`) ejecutado fuera de la transacción JPA para no perder enlaces ante errores SMTP. |
+| 🔐 | **Protección del panel (`AdminKeyFilter`)** | `OncePerRequestFilter` con comparación en tiempo constante (`MessageDigest.isEqual`) sobre `/api/enlaces`, `/api/maestros`, `/api/ip`, `PATCH`, `DELETE` y `/reenviar-correo`, manteniendo públicas solo las rutas del receptor. |
+| 🕒 | **Fechas UTC consistentes (`Instant`)** | `EnlaceUbicacion`, `EnlaceMaestro` y sus DTOs usan `java.time.Instant` (ISO-8601 UTC), evitando desfases de zona horaria. |
+| 🗄️ | **Persistencia JPA + perfiles `dev`/`prod`** | H2 persistente en local (`./data/geolocalizadordb`) y `application-prod.properties` que apaga `/h2-console`/`show-sql` y admite BD externa (PostgreSQL) vía variables de entorno. |
+| ⚛️ | **Frontend React 19 + Vite + Leaflet** | Proxy en `vite.config.js` (`/api`, `/compartir`, `/maestro`), componentes modulares (`MapaInteractivo`, `MaestrosModal`, `InspectorIpModal`) y desbloqueo por `sessionStorage`. |
 
 ---
 
@@ -84,9 +85,9 @@
 | **Lenguaje backend**  | Java                        | `21`                               | Runtime y compilación (`<java.version>21</java.version>`).                                                              |
 | **Framework backend** | Spring Boot                 | `3.4.5`                            | API REST (`web`), validación (`validation`), persistencia (`data-jpa`), correo (`mail`) y recarga (`devtools`). |
 | **Base de datos**     | H2 Database                 | `2.3.232`                          | Almacenamiento local persistente en archivo (`./data/`) y base en memoria aislada para tests.                            |
-| **Frontend**          | React + Vite                | `^19.1.0` / `^6.3.5`             | Panel de administración de enlaces con estados en vivo y diseño responsive.                                              |
-| **Pruebas**           | JUnit 5 + MockMvc + Mockito | Gestionado por Spring Boot `3.4.5` | 12 pruebas automatizadas (unitarias + integración HTTP end-to-end).                                                       |
-| **Integraciones**     | Gmail SMTP + OpenStreetMap  | `smtp.gmail.com:587`               | Envío de enlaces con `STARTTLS` obligatorio y apertura directa de coordenadas en mapa.                                  |
+| **Frontend**          | React + Vite + Leaflet      | `^19.1.0` / `^6.3.5` / `^1.9` | Panel Mapa dominante + Panel lateral, mapa interactivo con radio de precisión y modales de Links Maestros e Inspector IP. |
+| **Pruebas**           | JUnit 5 + MockMvc + Mockito | Gestionado por Spring Boot `3.4.5` | **18 pruebas automatizadas** (unitarias + integración HTTP end-to-end). |
+| **Integraciones**     | Gmail SMTP, OSM/Nominatim, RDAP, GeoIP | `smtp.gmail.com:587` / HTTPS | Correo HTML con `STARTTLS`, mapas Leaflet, geocodificación inversa, RDAP oficial y GeoIP (`ipinfo.io` / `ipwho.is`). |
 
 ### Competencias técnicas que demuestra
 
@@ -261,7 +262,8 @@ Crea un archivo `.env` en la raíz del proyecto (está ignorado en `.gitignore` 
 | `MAIL_USERNAME`               |    Solo para envío de correos    | Cuenta de Gmail remitente (`tu_correo@gmail.com`).                                                                                                                                          | *(vacío)*                                    |
 | `MAIL_PASSWORD`               |    Solo para envío de correos    | Contraseña de aplicación de Google (16 caracteres).                                                                                                                                         | *(vacío)*                                    |
 | `APP_BASE_URL`                |              Opcional              | URL base para `urlCompartir` (ej. `https://tu-dominio.com`). Si está vacía, se detecta automáticamente desde la petición (incluyendo encabezados `X-Forwarded-*` de proxies HTTPS). | Automática                                     |
-| `APP_ADMIN_KEY`               | Opcional *(recomendada en prod)* | Clave para proteger `GET/POST /api/enlaces` mediante el header `X-Admin-Key`. Si está vacía, el panel abre sin clave en local.                                                          | *(vacío)*                                    |
+| `APP_ADMIN_KEY`               | Opcional *(recomendada en prod)* | Clave para proteger las rutas administrativas (`/api/enlaces`, `/api/maestros`, `/api/ip`, `PATCH`/`DELETE`) mediante `X-Admin-Key`. | *(vacío)*                                    |
+| `IPINFO_TOKEN`                |              Opcional              | Token gratuito o pago de `ipinfo.io` para mayor precisión GeoIP y detección avanzada de VPN/Proxy (si está vacío usa `ipwho.is`). | *(vacío)*                                    |
 | `SPRING_PROFILES_ACTIVE`      |              Opcional              | Usa `prod` al desplegar para cargar `application-prod.properties` (desactiva `/h2-console` y `show-sql`).                                                                             | *(perfil por defecto)*                        |
 | `APP_CORS_ORIGINS`            |              Opcional              | Orígenes permitidos por CORS separados por coma (ej. `https://mi-panel.vercel.app`).                                                                                                       | `http://localhost:5173,http://127.0.0.1:5173` |
 | `VITE_API_URL` *(frontend)* |              Opcional              | URL del backend cuando el frontend React se despliega en otro dominio distinto al backend.                                                                                                    | *(vacío, mismo origen / proxy Vite)*         |
@@ -273,6 +275,7 @@ MAIL_USERNAME=tu_correo@gmail.com
 MAIL_PASSWORD=xxxxxxxxxxxxxxxx
 APP_BASE_URL=http://localhost:8080
 # APP_ADMIN_KEY=tu-clave-secreta
+# IPINFO_TOKEN=tu-token-ipinfo
 ```
 
 ### Paso 2 · Ejecutar la aplicación
@@ -390,7 +393,7 @@ Los navegadores modernos (Chrome, Safari, Firefox, Edge) exigen un **Contexto Se
 
 ## ✅ Calidad y pruebas
 
-Ejecutar la suite completa del backend (**12 pruebas automatizadas**):
+Ejecutar la suite completa del backend (**18 pruebas automatizadas**):
 
 ```bash
 mvn test
@@ -404,11 +407,13 @@ cd frontend && npm run build
 
 *(El proyecto no incluye un linter configurado como ESLint o Checkstyle.)*
 
-**Qué cubren las 12 pruebas** (aisladas del `.env` real usando `src/test/resources/application.properties`):
+**Qué cubren las 18 pruebas** (aisladas del `.env` real usando `src/test/resources/application.properties`):
 
 - `GeolocalizacionServiceTest` *(3 casos)*: precisión de Haversine entre hitos reales (mismo punto `0 km`, Santiago corto y Santiago–Valparaíso) y filtrado/ordenamiento radial.
 - `UbicacionControllerIntegrationTest` *(3 casos)*: CRUD completo HTTP (`201`, `200`, `204`, `404`), rechazo `400` de coordenadas inválidas y validación de parámetros en `/cercanas` y `/distancia`.
-- `EnlaceUbicacionIntegrationTest` *(6 casos)*: flujo end-to-end con `JavaMailSender` mockeado, forward `/compartir/{token}`, captura + doble registro en `ubicaciones`, bloqueo de reutilización (`400`), expiración automática (`EXPIRADO`), rollback + `502` ante fallo SMTP, `404`/`400` en entradas inválidas y validación de orígenes CORS.
+- `EnlaceUbicacionIntegrationTest` *(8 casos)*: flujo end-to-end con correo HTML (`MimeMessage`), metadatos del equipo e `ipOrigen` (`CF-Connecting-IP`), bloqueo de reutilización (`400`), expiración automática (`EXPIRADO`), envío SMTP resiliente + `POST /reenviar-correo`, `PATCH /revocar`, `DELETE`, validación de entradas y CORS (`PATCH`).
+- `EnlaceMaestroIntegrationTest` *(2 casos)*: creación de Link Maestro por país/zona sin exponer PIN, rechazo `403` ante PIN incorrecto, auto-llenado móvil + conteo de usos, revocación y eliminación.
+- `IpInfoControllerIntegrationTest` *(2 casos)*: detección local de IPs privadas/loopback (`127.0.0.1`, `192.168.x`, `::1`) y bloqueo anti-SSRF (`400`) ante hostnames o URLs inválidas.
 
 ---
 
@@ -419,22 +424,24 @@ geolocalizador/
 ├── pom.xml                                # Dependencias y configuración Maven (Java 21, Spring Boot 3.4.5)
 ├── src/main/java/com/geolocalizador/
 │   ├── config/                            # CorsConfig y AdminKeyFilter (protección por X-Admin-Key)
-│   ├── controller/                        # Endpoints REST (/api/ubicaciones, /api/enlaces) y vista /compartir
+│   ├── controller/                        # Endpoints REST (/api/enlaces, /api/maestros, /api/ip, /api/ubicaciones) y vistas
 │   ├── dto/                               # Records de entrada/salida con validaciones Jakarta y fechas UTC (Instant)
-│   ├── exception/                         # Manejo centralizado de errores HTTP (400, 404, 409, 502)
-│   ├── model/                             # Entidades JPA (Ubicacion y EnlaceUbicacion)
+│   ├── exception/                         # Manejo centralizado de errores HTTP (400, 403, 404, 409, 502)
+│   ├── model/                             # Entidades JPA (Ubicacion, EnlaceUbicacion y EnlaceMaestro)
 │   ├── repository/                        # Repositorios Spring Data JPA
-│   └── service/                           # Lógica geodésica (Haversine), enlaces y envío SMTP Gmail
+│   └── service/                           # Enlaces, Links Maestros (SHA-256), Correo HTML, Geocodificación, Inspector IP (RDAP/PTR) y Haversine
 ├── src/main/resources/
-│   ├── application.properties             # Configuración base (H2 local, Gmail SMTP, .env y APP_ADMIN_KEY)
+│   ├── application.properties             # Configuración base (H2 local, Gmail SMTP, .env, APP_ADMIN_KEY, IPINFO_TOKEN)
 │   ├── application-prod.properties        # Perfil producción (apaga h2-console/show-sql y admite BD externa)
-│   └── static/                            # Página pública de consentimiento (compartir.html)
+│   └── static/                            # Páginas públicas de consentimiento (compartir.html y maestro.html)
 ├── src/test/
-│   ├── java/com/geolocalizador/           # 12 pruebas unitarias y de integración con MockMvc
-│   └── resources/                         # Propiedades aisladas para pruebas (H2 en memoria, sin .env)
+│   ├── java/com/geolocalizador/           # 18 pruebas unitarias y de integración con MockMvc
+│   └── resources/                         # Propiedades aisladas para pruebas (H2 en memoria, sin llamadas externas)
 └── frontend/
     ├── public/img/                        # Favicon, logo y fondo de mapa 4K
-    └── src/                               # Panel visual en React 19 + Vite por secciones (App.jsx y styles.css)
+    └── src/
+        ├── App.jsx / styles.css           # Layout Mapa dominante + Panel lateral colapsable (Ley de Fitts)
+        └── components/                    # MapaInteractivo (Leaflet), MaestrosModal e InspectorIpModal
 ```
 
 ---
@@ -480,13 +487,13 @@ Si el enlace dice `http://localhost:8080`, solo funcionará en el computador don
 
 ## 🔭 Limitaciones conocidas y próximos pasos
 
-| Hoy                                                   | Evolución propuesta                                                                                                                                                |
-| :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Acceso al panel con clave única (`APP_ADMIN_KEY`). | Incorporar cuentas multiusuario, roles y JWT/OAuth2 si lo usan varios operadores.                                                                                   |
-| Mapa embebido básico de OpenStreetMap por tarjeta.   | Integrar **Leaflet** con círculo de radio de precisión real y vista global de todos los equipos sincronizados.                                              |
-| Coordenadas numéricas sin dirección textual.        | Agregar **geocodificación inversa** (Nominatim) para guardar y mostrar la dirección aproximada legible.                                                     |
-| Enlaces solo vencen por tiempo y polling cada 10s.    | Añadir **revocación/eliminación** de enlaces, código **QR** instantáneo, correo **HTML** y actualizaciones en tiempo real con **SSE**. |
-| Sin contenedorización ni pipeline CI.                | Añadir `Dockerfile`, `docker-compose.yml` (con PostgreSQL) y GitHub Actions para correr `mvn test` y `npm run build` en cada PR.                           |
+| Hoy | Evolución propuesta |
+| :--- | :--- |
+| **Captura puntual con consentimiento** (foto del momento exacto, no rastreo 24/7 en segundo plano). | Añadir modo **"Compartir en vivo"** con WebSockets/SSE (mientras la pestaña siga abierta) o una app móvil nativa / MDM para rastreo continuo. |
+| Acceso al panel con clave única (`APP_ADMIN_KEY`). | Incorporar cuentas multiusuario, roles y JWT/OAuth2 si lo usan varios operadores. |
+| Actualización del panel por polling cada 10s. | Migrar a **Server-Sent Events (SSE)** para notificaciones instantáneas en el panel. |
+| Enlaces compartidos por enlace/WhatsApp/correo HTML. | Agregar generador de **código QR** instantáneo y exportación de historial a **CSV**. |
+| Sin contenedorización ni pipeline CI. | Añadir `Dockerfile`, `docker-compose.yml` (con PostgreSQL) y GitHub Actions para correr `mvn test` y `npm run build` en cada PR. |
 
 ---
 
