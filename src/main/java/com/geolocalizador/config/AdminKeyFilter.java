@@ -38,6 +38,8 @@ public class AdminKeyFilter extends OncePerRequestFilter {
                 || "/api/enlaces/".equals(path)
                 || "/api/maestros".equals(path)
                 || "/api/maestros/".equals(path)
+                || "/api/ip".equals(path)
+                || path.startsWith("/api/ip/")
                 || (path.startsWith("/api/enlaces/") && ("DELETE".equalsIgnoreCase(method)
                         || "PATCH".equalsIgnoreCase(method)
                         || path.endsWith("/reenviar-correo")))

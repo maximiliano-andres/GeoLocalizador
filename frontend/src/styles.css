@@ -1697,3 +1697,244 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Estilos para el Inspector de IP */
+.spec-chip-btn {
+  cursor: pointer;
+  color: var(--color-4);
+  border-color: rgba(40, 114, 113, 0.45);
+  background: rgba(40, 114, 113, 0.08);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.spec-chip-btn:hover {
+  background: var(--color-4);
+  border-color: var(--color-4);
+  color: var(--color-1);
+}
+
+.ip-search-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.ip-search-form input {
+  flex: 1;
+  min-width: 220px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  font-size: 0.96rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--color-5);
+  background: #ffffff;
+}
+
+.ip-search-form input:focus {
+  outline: none;
+  border-color: var(--color-4);
+  box-shadow: 0 0 0 3px rgba(40, 114, 113, 0.16);
+}
+
+.ip-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ip-banner {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--color-1);
+}
+
+.ip-banner-normal {
+  background: #edf6f5;
+  border-color: rgba(40, 114, 113, 0.45);
+}
+
+.ip-banner-alerta {
+  background: var(--danger-bg);
+  border-color: #e7b5b0;
+}
+
+.ip-banner-privada {
+  background: var(--warning-bg);
+  border-color: rgba(212, 163, 115, 0.7);
+}
+
+.ip-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.ip-banner-top strong {
+  font-size: 1.05rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ip-banner-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ip-banner p {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.ip-cross {
+  padding: 12px 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.85rem;
+}
+
+.ip-cross-ok {
+  background: rgba(40, 114, 113, 0.12);
+  border: 1px solid rgba(40, 114, 113, 0.35);
+  color: var(--color-5);
+}
+
+.ip-cross-info {
+  background: var(--warning-bg);
+  border: 1px solid rgba(212, 163, 115, 0.65);
+  color: var(--warning-text);
+}
+
+.ip-cross-alerta {
+  background: var(--danger-bg);
+  border: 1px solid #e7b5b0;
+  color: var(--danger-text);
+}
+
+.ip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ip-card {
+  background: var(--color-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.ip-card h3 {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--color-5);
+}
+
+.ip-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ip-dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.84rem;
+  border-bottom: 1px dashed rgba(223, 209, 182, 0.7);
+  padding-bottom: 5px;
+}
+
+.ip-dl div:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.ip-dl dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.ip-dl dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-5);
+  text-align: right;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .ip-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Resaltado diferencial para datos clave de trazabilidad (ISP / Oficio) */
+.ip-key-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: rgba(212, 163, 115, 0.14);
+  border: 1px solid rgba(212, 163, 115, 0.55);
+  font-size: 0.78rem;
+  color: var(--warning-text);
+}
+
+.ip-key-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-3);
+  color: var(--color-5);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ip-utc-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(212, 163, 115, 0.22);
+  border: 1.5px solid var(--color-3);
+}
+
+.ip-dl div.ip-key-row {
+  background: rgba(212, 163, 115, 0.2);
+  border-left: 3.5px solid #b8762c;
+  border-bottom: none;
+  border-radius: 7px;
+  padding: 6px 9px;
+  margin: 2px -4px;
+}
+
+.ip-dl div.ip-key-row dt {
+  color: #7c4913;
+  font-weight: 700;
+}
+
+.ip-dl div.ip-key-row dd {
+  color: var(--color-5);
+  font-weight: 800;
+}

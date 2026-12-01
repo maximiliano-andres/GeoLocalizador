@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MapaInteractivo from './components/MapaInteractivo.jsx';
 import MaestrosModal from './components/MaestrosModal.jsx';
+import InspectorIpModal from './components/InspectorIpModal.jsx';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 
@@ -120,6 +121,7 @@ export default function App() {
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
   const [modalMaestrosAbierto, setModalMaestrosAbierto] = useState(false);
+  const [modalIpEstado, setModalIpEstado] = useState({ abierto: false, ip: '', equipo: null });
   const [mostrarGuia, setMostrarGuia] = useState(false);
   const [detallesMapaAbiertos, setDetallesMapaAbiertos] = useState(false);
 
@@ -242,6 +244,7 @@ export default function App() {
       if (e.key === 'Escape') {
         setModalCrearAbierto(false);
         setModalMaestrosAbierto(false);
+        setModalIpEstado({ abierto: false, ip: '', equipo: null });
         setMostrarGuia(false);
       }
     };
@@ -678,7 +681,16 @@ export default function App() {
                       </span>
                     )}
                     {item.ipOrigen && (
-                      <span className="spec-chip">IP {item.ipOrigen}</span>
+                      <button
+                        type="button"
+                        className="spec-chip spec-chip-btn"
+                        onClick={() =>
+                          setModalIpEstado({ abierto: true, ip: item.ipOrigen, equipo: item })
+                        }
+                        title="Analizar datos reales de esta IP"
+                      >
+                        🔍 IP {item.ipOrigen}
+                      </button>
                     )}
                     {item.resolucionPantalla && (
                       <span className="spec-chip">{item.resolucionPantalla}</span>
@@ -867,6 +879,15 @@ export default function App() {
             aria-label="¿Cómo funciona?"
           >
             ?
+          </button>
+          <button
+            type="button"
+            className="btn-icon"
+            onClick={() => setModalIpEstado({ abierto: true, ip: '', equipo: null })}
+            title="Inspector de IP"
+            aria-label="Inspector de IP"
+          >
+            🔍
           </button>
           <button
             type="button"
@@ -1114,7 +1135,20 @@ export default function App() {
                           </span>
                         )}
                         {equipoEnMapa.ipOrigen && (
-                          <span className="spec-chip">IP {equipoEnMapa.ipOrigen}</span>
+                          <button
+                            type="button"
+                            className="spec-chip spec-chip-btn"
+                            onClick={() =>
+                              setModalIpEstado({
+                                abierto: true,
+                                ip: equipoEnMapa.ipOrigen,
+                                equipo: equipoEnMapa
+                              })
+                            }
+                            title="Analizar datos reales de esta IP"
+                          >
+                            🔍 IP {equipoEnMapa.ipOrigen}
+                          </button>
                         )}
                         {equipoEnMapa.resolucionPantalla && (
                           <span className="spec-chip">{equipoEnMapa.resolucionPantalla}</span>
@@ -1464,6 +1498,17 @@ export default function App() {
         onRecargarMaestros={cargarMaestros}
         onCopiar={copiarTexto}
         onToast={mostrarToast}
+      />
+
+      <InspectorIpModal
+        abierto={modalIpEstado.abierto}
+        ipInicial={modalIpEstado.ip}
+        equipoContexto={modalIpEstado.equipo}
+        apiBase={API_BASE}
+        adminKey={adminKey}
+        onCerrar={() => setModalIpEstado({ abierto: false, ip: '', equipo: null })}
+        onAuthRequired={() => setRequiereClave(true)}
+        onCopiar={copiarTexto}
       />
 
       {toast && (
