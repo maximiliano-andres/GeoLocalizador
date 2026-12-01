@@ -1,41 +1,16 @@
 <div align="center">
 
-# 📍 Geolocalizador
-
-**Solicita, registra y consulta la ubicación de un equipo mediante enlaces de un solo uso con consentimiento explícito del navegador.**
-
-Aplicación full-stack (Spring Boot + React) diseñada para generar enlaces temporales, enviarlos automáticamente por Gmail SMTP y registrar coordenadas precisas con visualización directa en OpenStreetMap.
-
-<p>
-  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring_Boot-3.4.5-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 3.4.5" />
-  <img src="https://img.shields.io/badge/React-19.1-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React 19.1" />
-  <img src="https://img.shields.io/badge/Vite-6.3-646CFF?style=for-the-badge&logo=vite&logoColor=white" alt="Vite 6.3" />
-  <img src="https://img.shields.io/badge/H2_Database-2.3-004088?style=for-the-badge" alt="H2 Database" />
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/SMTP-Gmail_STARTTLS-EA4335?style=flat-square&logo=gmail&logoColor=white" alt="Gmail SMTP" />
-  <img src="https://img.shields.io/badge/Mapas-OpenStreetMap-7EBC6F?style=flat-square&logo=openstreetmap&logoColor=white" alt="OpenStreetMap" />
-  <img src="https://img.shields.io/badge/Tests-12_pasando-2EA44F?style=flat-square" alt="12 tests pasando" />
-  <img src="https://img.shields.io/badge/Licencia-Sin_definir-lightgrey?style=flat-square" alt="Licencia sin definir" />
-</p>
-
-[En 30 segundos](#-el-proyecto-en-30-segundos) · [Capturas](#-capturas) · [Funcionalidades](#-funcionalidades) · [Tecnología](#-tecnología) · [Mapas del sistema](#-mapas-del-sistema) · [Instalación](#-instalación) · [Manual de uso](#-manual-de-uso) · [Seguridad](#-seguridad) · [Pruebas](#-calidad-y-pruebas)
-
-</div>
-
 ---
 
 ## ⚡ El proyecto en 30 segundos
 
-| Dimensión | Resumen |
-| :--- | :--- |
-| **El problema** | Confirmar dónde está un equipo en terreno, validar una entrega o asistir a un usuario remoto suele implicar pasos manuales propensos a error (copiar coordenadas o enviar ubicaciones por mensajería informal). |
-| **La solución** | Un panel web que genera un enlace único con vencimiento, lo envía por correo si se desea y, tras el permiso explícito del navegador, guarda las coordenadas y genera un acceso directo al mapa. |
-| **Para quién** | Equipos de soporte técnico, operaciones en terreno, logística o administradores que necesitan validar la ubicación de dispositivos propios o asistidos. |
-| **Seguridad** | El navegador siempre pide permiso explícito al usuario (`Geolocation API`), los enlaces expiran y son de un solo uso, el panel administrativo soporta clave de acceso (`APP_ADMIN_KEY` / `X-Admin-Key`), las credenciales SMTP viven en `.env` con `STARTTLS` y los errores técnicos nunca se exponen al cliente. |
-| **Alcance** | Aplicación full-stack con API REST, base de datos H2 persistente en archivo (y perfil `prod` listo para PostgreSQL), fechas en UTC (`Instant`), página pública de consentimiento, panel en React por secciones y 12 pruebas automatizadas. |
+| Dimensión             | Resumen                                                                                                                                                                                                                                                                                                                       |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **El problema**  | Confirmar dónde está un equipo en terreno, validar una entrega o asistir a un usuario remoto suele implicar pasos manuales propensos a error (copiar coordenadas o enviar ubicaciones por mensajería informal).                                                                                                            |
+| **La solución** | Un panel web que genera un enlace único con vencimiento, lo envía por correo si se desea y, tras el permiso explícito del navegador, guarda las coordenadas y genera un acceso directo al mapa.                                                                                                                            |
+| **Para quién**  | Equipos de soporte técnico, operaciones en terreno, logística o administradores que necesitan validar la ubicación de dispositivos propios o asistidos.                                                                                                                                                                    |
+| **Seguridad**    | El navegador siempre pide permiso explícito al usuario (`Geolocation API`), los enlaces expiran y son de un solo uso, el panel administrativo soporta clave de acceso (`APP_ADMIN_KEY` / `X-Admin-Key`), las credenciales SMTP viven en `.env` con `STARTTLS` y los errores técnicos nunca se exponen al cliente. |
+| **Alcance**      | Aplicación full-stack con API REST, base de datos H2 persistente en archivo (y perfil `prod` listo para PostgreSQL), fechas en UTC (`Instant`), página pública de consentimiento, panel en React por secciones y 12 pruebas automatizadas.                                                                             |
 
 > [!IMPORTANT]
 > **Modalidad de uso: panel administrativo con clave opcional (`APP_ADMIN_KEY`).**
@@ -77,41 +52,41 @@ Aplicación full-stack (Spring Boot + React) diseñada para generar enlaces temp
 
 ### Para el usuario de negocio
 
-| | Funcionalidad | Qué permite hacer |
-| :-: | :--- | :--- |
+|      | Funcionalidad                                | Qué permite hacer                                                                                                                                                                                               |
+| :--: | :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🗂️ | **Panel por secciones (Ley de Fitts)** | Vista dividida en tiempo real entre **Sin sincronizar** y **Sincronizados**, historial **Vencidos** separado, barra de tasa de sincronización activa y botón rápido `＋ Nueva solicitud`. |
-| 🔗 | **Enlaces temporales de un solo uso** | Generar un enlace para un equipo específico (ej. *"Laptop Oficina 04"*) con vencimiento configurable entre 1 minuto y 24 horas y envío por WhatsApp o copia en 1 clic. |
-| ✉️ | **Envío automático por correo** | Si ingresas un correo de destino, el sistema envía el enlace automáticamente desde tu cuenta de Gmail sin salir del panel. |
-| 🛡️ | **Consentimiento transparente** | Quien abre el enlace ve el motivo de la solicitud y debe presionar un botón y aceptar el permiso del navegador; nunca se captura nada de forma oculta. |
-| 🗺️ | **Visualización en mapa integrado** | Una vez sincronizado, muestra latitud, longitud, precisión estimada en metros, mapa OpenStreetMap embebido en la tarjeta y accesos directos a OpenStreetMap y Google Maps. |
-| 🔄 | **Monitoreo automático** | El panel actualiza el listado cada 10 segundos (activable/desactivable) mostrando la hora exacta de la última sincronización. |
-| 📏 | **Cálculo de distancias y cercanía** | Consultar la distancia en kilómetros entre dos puntos o listar ubicaciones guardadas dentro de un radio determinado. |
+|  🔗  | **Enlaces temporales de un solo uso**  | Generar un enlace para un equipo específico (ej. *"Laptop Oficina 04"*) con vencimiento configurable entre 1 minuto y 24 horas y envío por WhatsApp o copia en 1 clic.                                       |
+| ✉️ | **Envío automático por correo**      | Si ingresas un correo de destino, el sistema envía el enlace automáticamente desde tu cuenta de Gmail sin salir del panel.                                                                                     |
+| 🛡️ | **Consentimiento transparente**        | Quien abre el enlace ve el motivo de la solicitud y debe presionar un botón y aceptar el permiso del navegador; nunca se captura nada de forma oculta.                                                          |
+| 🗺️ | **Visualización en mapa integrado**   | Una vez sincronizado, muestra latitud, longitud, precisión estimada en metros, mapa OpenStreetMap embebido en la tarjeta y accesos directos a OpenStreetMap y Google Maps.                                      |
+|  🔄  | **Monitoreo automático**              | El panel actualiza el listado cada 10 segundos (activable/desactivable) mostrando la hora exacta de la última sincronización.                                                                                  |
+|  📏  | **Cálculo de distancias y cercanía** | Consultar la distancia en kilómetros entre dos puntos o listar ubicaciones guardadas dentro de un radio determinado.                                                                                            |
 
 ### Para el perfil técnico
 
-| | Funcionalidad | Detalle técnico |
-| :-: | :--- | :--- |
-| 🌐 | **API REST de enlaces (`/api/enlaces`)** | `POST /api/enlaces`, `GET /api/enlaces`, `GET /api/enlaces/{token}`, `POST /api/enlaces/{token}/ubicacion` y forward web en `GET /compartir/{token}`. |
-| 🔐 | **Protección del panel (`AdminKeyFilter`)** | `OncePerRequestFilter` que valida `X-Admin-Key` en tiempo constante (`MessageDigest.isEqual`) cuando `APP_ADMIN_KEY` está configurada, sin bloquear CORS (`OPTIONS`) ni `/compartir/{token}`. |
-| 🕒 | **Fechas UTC consistentes (`Instant`)** | `EnlaceUbicacion` y `EnlaceResponse` usan `java.time.Instant` (ISO-8601 UTC), evitando desfases de zona horaria entre servidor y navegador. |
-| 📌 | **API REST de ubicaciones (`/api/ubicaciones`)** | CRUD completo (`GET`, `GET /{id}`, `POST`, `DELETE /{id}`), búsqueda radial (`GET /cercanas`) y distancia Haversine (`GET /distancia`). |
-| 🧭 | **Cálculo geodésico (Haversine)** | Implementado en `GeolocalizacionService` con radio terrestre de `6371.0 km`, ordenamiento ascendente por distancia y redondeo a 2 decimales. |
-| 🗄️ | **Persistencia JPA + perfiles `dev`/`prod`** | H2 persistente en local (`./data/geolocalizadordb`) y `application-prod.properties` que apaga `/h2-console`/`show-sql` y admite otra BD vía variables de entorno. |
-| ⚛️ | **Frontend React + Vite con proxy** | Proxy integrado en `vite.config.js` (`/api` y `/compartir` → `localhost:8080`), CORS explícito en `CorsConfig` y desbloqueo por `sessionStorage` ante `401`. |
-| 🚨 | **Manejo centralizado de errores** | `@RestControllerAdvice` (`GlobalExceptionHandler`) traduce `400`, `404`, `409` y `502` a JSON uniforme y registra detalles SMTP solo en logs del servidor. |
+|      | Funcionalidad                                            | Detalle técnico                                                                                                                                                                                           |
+| :--: | :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  🌐  | **API REST de enlaces (`/api/enlaces`)**         | `POST /api/enlaces`, `GET /api/enlaces`, `GET /api/enlaces/{token}`, `POST /api/enlaces/{token}/ubicacion` y forward web en `GET /compartir/{token}`.                                            |
+|  🔐  | **Protección del panel (`AdminKeyFilter`)**     | `OncePerRequestFilter` que valida `X-Admin-Key` en tiempo constante (`MessageDigest.isEqual`) cuando `APP_ADMIN_KEY` está configurada, sin bloquear CORS (`OPTIONS`) ni `/compartir/{token}`. |
+|  🕒  | **Fechas UTC consistentes (`Instant`)**          | `EnlaceUbicacion` y `EnlaceResponse` usan `java.time.Instant` (ISO-8601 UTC), evitando desfases de zona horaria entre servidor y navegador.                                                          |
+|  📌  | **API REST de ubicaciones (`/api/ubicaciones`)** | CRUD completo (`GET`, `GET /{id}`, `POST`, `DELETE /{id}`), búsqueda radial (`GET /cercanas`) y distancia Haversine (`GET /distancia`).                                                       |
+|  🧭  | **Cálculo geodésico (Haversine)**                | Implementado en `GeolocalizacionService` con radio terrestre de `6371.0 km`, ordenamiento ascendente por distancia y redondeo a 2 decimales.                                                           |
+| 🗄️ | **Persistencia JPA + perfiles `dev`/`prod`**   | H2 persistente en local (`./data/geolocalizadordb`) y `application-prod.properties` que apaga `/h2-console`/`show-sql` y admite otra BD vía variables de entorno.                                 |
+| ⚛️ | **Frontend React + Vite con proxy**                | Proxy integrado en `vite.config.js` (`/api` y `/compartir` → `localhost:8080`), CORS explícito en `CorsConfig` y desbloqueo por `sessionStorage` ante `401`.                               |
+|  🚨  | **Manejo centralizado de errores**                 | `@RestControllerAdvice` (`GlobalExceptionHandler`) traduce `400`, `404`, `409` y `502` a JSON uniforme y registra detalles SMTP solo en logs del servidor.                                     |
 
 ---
 
 ## 🛠️ Tecnología
 
-| Capa | Tecnología | Versión real | Uso en el proyecto |
-| :--- | :--- | :--- | :--- |
-| **Lenguaje backend** | Java | `21` | Runtime y compilación (`<java.version>21</java.version>`). |
-| **Framework backend** | Spring Boot | `3.4.5` | API REST (`web`), validación (`validation`), persistencia (`data-jpa`), correo (`mail`) y recarga (`devtools`). |
-| **Base de datos** | H2 Database | `2.3.232` | Almacenamiento local persistente en archivo (`./data/`) y base en memoria aislada para tests. |
-| **Frontend** | React + Vite | `^19.1.0` / `^6.3.5` | Panel de administración de enlaces con estados en vivo y diseño responsive. |
-| **Pruebas** | JUnit 5 + MockMvc + Mockito | Gestionado por Spring Boot `3.4.5` | 12 pruebas automatizadas (unitarias + integración HTTP end-to-end). |
-| **Integraciones** | Gmail SMTP + OpenStreetMap | `smtp.gmail.com:587` | Envío de enlaces con `STARTTLS` obligatorio y apertura directa de coordenadas en mapa. |
+| Capa                        | Tecnología                 | Versión real                        | Uso en el proyecto                                                                                                         |
+| :-------------------------- | :-------------------------- | :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| **Lenguaje backend**  | Java                        | `21`                               | Runtime y compilación (`<java.version>21</java.version>`).                                                              |
+| **Framework backend** | Spring Boot                 | `3.4.5`                            | API REST (`web`), validación (`validation`), persistencia (`data-jpa`), correo (`mail`) y recarga (`devtools`). |
+| **Base de datos**     | H2 Database                 | `2.3.232`                          | Almacenamiento local persistente en archivo (`./data/`) y base en memoria aislada para tests.                            |
+| **Frontend**          | React + Vite                | `^19.1.0` / `^6.3.5`             | Panel de administración de enlaces con estados en vivo y diseño responsive.                                              |
+| **Pruebas**           | JUnit 5 + MockMvc + Mockito | Gestionado por Spring Boot `3.4.5` | 12 pruebas automatizadas (unitarias + integración HTTP end-to-end).                                                       |
+| **Integraciones**     | Gmail SMTP + OpenStreetMap  | `smtp.gmail.com:587`               | Envío de enlaces con `STARTTLS` obligatorio y apertura directa de coordenadas en mapa.                                  |
 
 ### Competencias técnicas que demuestra
 
@@ -255,20 +230,20 @@ erDiagram
 
 ### Para usar la aplicación (usuario final)
 
-| Elemento | Qué necesitas |
-| :--- | :--- |
-| **Navegador moderno** | Chrome, Edge, Firefox o Safari con soporte para Geolocation API. |
-| **Cuenta de Gmail (solo si envías correos)** | Cuenta con verificación en 2 pasos activada y una **Contraseña de aplicación** de 16 caracteres. |
+| Elemento                                               | Qué necesitas                                                                                                                     |
+| :----------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Navegador moderno**                            | Chrome, Edge, Firefox o Safari con soporte para Geolocation API.                                                                   |
+| **Cuenta de Gmail (solo si envías correos)**    | Cuenta con verificación en 2 pasos activada y una **Contraseña de aplicación** de 16 caracteres.                          |
 | **Conexión HTTPS (solo para equipos externos)** | Si abrirás el enlace desde un celular u otro computador, el enlace debe servirse por HTTPS (en `localhost` funciona sin HTTPS). |
 
 ### Para instalarla (perfil técnico)
 
-| Requisito | Versión | Obligatorio | Para qué se necesita |
-| :--- | :--- | :-: | :--- |
-| **JDK (Java)** | `21` o superior | ✅ | Compilar y ejecutar el backend Spring Boot. |
-| **Apache Maven** | `3.9+` | ✅ | Gestionar dependencias, correr pruebas y levantar el backend. |
-| **Node.js y npm** | Node `20+` / npm `10+` | Opcional | Solo si deseas ejecutar el panel visual en React (`frontend/`). |
-| **Cloudflare Tunnel o ngrok** | Cualquiera | Opcional | Solo para exponer `localhost:8080` con HTTPS al probar desde otro dispositivo. |
+| Requisito                           | Versión                   | Obligatorio | Para qué se necesita                                                            |
+| :---------------------------------- | :------------------------- | :---------: | :------------------------------------------------------------------------------- |
+| **JDK (Java)**                | `21` o superior          |     ✅     | Compilar y ejecutar el backend Spring Boot.                                      |
+| **Apache Maven**              | `3.9+`                   |     ✅     | Gestionar dependencias, correr pruebas y levantar el backend.                    |
+| **Node.js y npm**             | Node `20+` / npm `10+` |  Opcional  | Solo si deseas ejecutar el panel visual en React (`frontend/`).                |
+| **Cloudflare Tunnel o ngrok** | Cualquiera                 |  Opcional  | Solo para exponer `localhost:8080` con HTTPS al probar desde otro dispositivo. |
 
 > [!TIP]
 > Nunca uses tu contraseña normal de Gmail en `MAIL_PASSWORD`. Google la rechaza por SMTP: genera una **Contraseña de aplicación** desde *Cuenta de Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones*.
@@ -281,15 +256,15 @@ erDiagram
 
 Crea un archivo `.env` en la raíz del proyecto (está ignorado en `.gitignore` y Spring Boot lo carga automáticamente mediante `spring.config.import=optional:file:.env[.properties]`):
 
-| Variable | Obligatoria | Descripción | Valor por defecto |
-| :--- | :-: | :--- | :--- |
-| `MAIL_USERNAME` | Solo para envío de correos | Cuenta de Gmail remitente (`tu_correo@gmail.com`). | *(vacío)* |
-| `MAIL_PASSWORD` | Solo para envío de correos | Contraseña de aplicación de Google (16 caracteres). | *(vacío)* |
-| `APP_BASE_URL` | Opcional | URL base para `urlCompartir` (ej. `https://tu-dominio.com`). Si está vacía, se detecta automáticamente desde la petición (incluyendo encabezados `X-Forwarded-*` de proxies HTTPS). | Automática |
-| `APP_ADMIN_KEY` | Opcional *(recomendada en prod)* | Clave para proteger `GET/POST /api/enlaces` mediante el header `X-Admin-Key`. Si está vacía, el panel abre sin clave en local. | *(vacío)* |
-| `SPRING_PROFILES_ACTIVE` | Opcional | Usa `prod` al desplegar para cargar `application-prod.properties` (desactiva `/h2-console` y `show-sql`). | *(perfil por defecto)* |
-| `APP_CORS_ORIGINS` | Opcional | Orígenes permitidos por CORS separados por coma (ej. `https://mi-panel.vercel.app`). | `http://localhost:5173,http://127.0.0.1:5173` |
-| `VITE_API_URL` *(frontend)* | Opcional | URL del backend cuando el frontend React se despliega en otro dominio distinto al backend. | *(vacío, mismo origen / proxy Vite)* |
+| Variable                        |            Obligatoria            | Descripción                                                                                                                                                                                  | Valor por defecto                               |
+| :------------------------------ | :--------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------- |
+| `MAIL_USERNAME`               |    Solo para envío de correos    | Cuenta de Gmail remitente (`tu_correo@gmail.com`).                                                                                                                                          | *(vacío)*                                    |
+| `MAIL_PASSWORD`               |    Solo para envío de correos    | Contraseña de aplicación de Google (16 caracteres).                                                                                                                                         | *(vacío)*                                    |
+| `APP_BASE_URL`                |              Opcional              | URL base para `urlCompartir` (ej. `https://tu-dominio.com`). Si está vacía, se detecta automáticamente desde la petición (incluyendo encabezados `X-Forwarded-*` de proxies HTTPS). | Automática                                     |
+| `APP_ADMIN_KEY`               | Opcional *(recomendada en prod)* | Clave para proteger `GET/POST /api/enlaces` mediante el header `X-Admin-Key`. Si está vacía, el panel abre sin clave en local.                                                          | *(vacío)*                                    |
+| `SPRING_PROFILES_ACTIVE`      |              Opcional              | Usa `prod` al desplegar para cargar `application-prod.properties` (desactiva `/h2-console` y `show-sql`).                                                                             | *(perfil por defecto)*                        |
+| `APP_CORS_ORIGINS`            |              Opcional              | Orígenes permitidos por CORS separados por coma (ej. `https://mi-panel.vercel.app`).                                                                                                       | `http://localhost:5173,http://127.0.0.1:5173` |
+| `VITE_API_URL` *(frontend)* |              Opcional              | URL del backend cuando el frontend React se despliega en otro dominio distinto al backend.                                                                                                    | *(vacío, mismo origen / proxy Vite)*         |
 
 Ejemplo de `.env`:
 
@@ -306,17 +281,20 @@ APP_BASE_URL=http://localhost:8080
 <summary><strong>Opción A (recomendada): Desarrollo local (Backend + Frontend React)</strong></summary>
 
 1. **Terminal 1 — Backend Spring Boot:**
+
    ```bash
    mvn spring-boot:run
    ```
-   Backend disponible en `http://localhost:8080`.
 
+   Backend disponible en `http://localhost:8080`.
 2. **Terminal 2 — Frontend React:**
+
    ```bash
    cd frontend
    npm install
    npm run dev
    ```
+
    Panel visual disponible en **`http://localhost:5173`**.
 
 </details>
@@ -325,17 +303,19 @@ APP_BASE_URL=http://localhost:8080
 <summary><strong>Opción B: Empaquetar artefactos de producción (JAR + bundle estático)</strong></summary>
 
 1. **Generar y ejecutar el JAR en perfil de producción (`prod`):**
+
    ```bash
    mvn clean package
    SPRING_PROFILES_ACTIVE=prod java -jar target/geolocalizador-0.0.1-SNAPSHOT.jar
    ```
-
 2. **Generar el bundle optimizado del frontend:**
+
    ```bash
    cd frontend
    npm install
    npm run build
    ```
+
    Los archivos estáticos quedan en `frontend/dist/`.
 
 </details>
@@ -370,14 +350,14 @@ APP_BASE_URL=http://localhost:8080
 
 ### Si ves este mensaje…
 
-| Si ves este mensaje… | Qué hacer |
-| :--- | :--- |
-| `SMTP de Gmail no configurado. Define las variables de entorno MAIL_USERNAME y MAIL_PASSWORD.` | Completa esas dos variables en `.env` y reinicia `mvn spring-boot:run` (Spring Boot no recarga `.env` en caliente). |
-| `Error al enviar correo por Gmail SMTP: ...` | Verifica que `MAIL_PASSWORD` sea una **Contraseña de aplicación** de Google (sin errores de tipeo) y que la verificación en 2 pasos esté activa. |
-| `No se pudo conectar con el backend en http://localhost:8080.` | Asegúrate de que `mvn spring-boot:run` esté ejecutándose sin errores en otra terminal. |
-| `Este enlace debe abrirse mediante HTTPS (o localhost) para que el navegador permita compartir la ubicación.` | Si abres el link desde otro dispositivo, usa un túnel HTTPS en `APP_BASE_URL` y genera un enlace nuevo. |
-| `Permiso de ubicación denegado por el usuario.` | Habilita el permiso de ubicación para ese sitio en la barra de direcciones del navegador e intenta de nuevo. |
-| `Este enlace ha expirado.` / `Este enlace ya fue utilizado...` | Los enlaces vencen y son de un solo uso; genera uno nuevo desde el panel. |
+| Si ves este mensaje…                                                                                            | Qué hacer                                                                                                                                                   |
+| :--------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SMTP de Gmail no configurado. Define las variables de entorno MAIL_USERNAME y MAIL_PASSWORD.`                 | Completa esas dos variables en `.env` y reinicia `mvn spring-boot:run` (Spring Boot no recarga `.env` en caliente).                                    |
+| `Error al enviar correo por Gmail SMTP: ...`                                                                   | Verifica que `MAIL_PASSWORD` sea una **Contraseña de aplicación** de Google (sin errores de tipeo) y que la verificación en 2 pasos esté activa. |
+| `No se pudo conectar con el backend en http://localhost:8080.`                                                 | Asegúrate de que `mvn spring-boot:run` esté ejecutándose sin errores en otra terminal.                                                                  |
+| `Este enlace debe abrirse mediante HTTPS (o localhost) para que el navegador permita compartir la ubicación.` | Si abres el link desde otro dispositivo, usa un túnel HTTPS en `APP_BASE_URL` y genera un enlace nuevo.                                                   |
+| `Permiso de ubicación denegado por el usuario.`                                                               | Habilita el permiso de ubicación para ese sitio en la barra de direcciones del navegador e intenta de nuevo.                                                |
+| `Este enlace ha expirado.` / `Este enlace ya fue utilizado...`                                               | Los enlaces vencen y son de un solo uso; genera uno nuevo desde el panel.                                                                                    |
 
 > [!TIP]
 > El panel incluye la casilla **Auto-actualizar (10s)** activada por defecto y muestra directamente el motivo exacto de cada error devuelto por el servidor o por Gmail SMTP.
@@ -386,16 +366,16 @@ APP_BASE_URL=http://localhost:8080
 
 ## 🔒 Seguridad
 
-| Riesgo | Cómo se mitiga (verificado en el código) |
-| :--- | :--- |
-| **Rastreo sin consentimiento** | La página `compartir.html` requiere acción manual en el botón y aprobación explícita del permiso nativo `navigator.geolocation`, bloqueando contextos no seguros (`!window.isSecureContext`). |
-| **Reutilización o adivinación de enlaces** | Cada enlace usa un token `UUID` aleatorio único, expira automáticamente tras el tiempo configurado y se bloquea tras el primer uso (`Estado.COMPLETADO`). |
-| **Exposición de credenciales SMTP** | `MAIL_USERNAME` y `MAIL_PASSWORD` se leen desde `.env` (excluido en `.gitignore`) y la conexión a Gmail exige `STARTTLS` (`mail.smtp.starttls.required=true`). |
-| **Inyección SQL y datos malformados** | Persistencia mediante Spring Data JPA / Hibernate con consultas parametrizadas y validación estricta de rangos geográficos (`-90..90`, `-180..180`), correos y campos requeridos. |
-| **Cross-Site Scripting (XSS)** | `compartir.html` renderiza mensajes con `textContent` y crea enlaces con `document.createElement("a")` en lugar de `innerHTML`. |
-| **Acceso no autorizado al panel** | `AdminKeyFilter` protege `GET/POST /api/enlaces` con `X-Admin-Key` y comparación en tiempo constante (`MessageDigest.isEqual`) cuando `APP_ADMIN_KEY` está configurada, y `application-prod.properties` desactiva `/h2-console` y `show-sql`. |
-| **Fuga de errores internos SMTP** | `GlobalExceptionHandler` registra la traza SMTP solo en logs del servidor (`SLF4J`) y devuelve un mensaje genérico limpio al cliente. |
-| **CORS abierto** | `CorsConfig` restringe `/api/**` únicamente a los orígenes declarados en `APP_CORS_ORIGINS` (por defecto `http://localhost:5173` y `http://127.0.0.1:5173`). |
+| Riesgo                                             | Cómo se mitiga (verificado en el código)                                                                                                                                                                                                                      |
+| :------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Rastreo sin consentimiento**               | La página `compartir.html` requiere acción manual en el botón y aprobación explícita del permiso nativo `navigator.geolocation`, bloqueando contextos no seguros (`!window.isSecureContext`).                                                        |
+| **Reutilización o adivinación de enlaces** | Cada enlace usa un token `UUID` aleatorio único, expira automáticamente tras el tiempo configurado y se bloquea tras el primer uso (`Estado.COMPLETADO`).                                                                                                 |
+| **Exposición de credenciales SMTP**         | `MAIL_USERNAME` y `MAIL_PASSWORD` se leen desde `.env` (excluido en `.gitignore`) y la conexión a Gmail exige `STARTTLS` (`mail.smtp.starttls.required=true`).                                                                                     |
+| **Inyección SQL y datos malformados**       | Persistencia mediante Spring Data JPA / Hibernate con consultas parametrizadas y validación estricta de rangos geográficos (`-90..90`, `-180..180`), correos y campos requeridos.                                                                         |
+| **Cross-Site Scripting (XSS)**               | `compartir.html` renderiza mensajes con `textContent` y crea enlaces con `document.createElement("a")` en lugar de `innerHTML`.                                                                                                                         |
+| **Acceso no autorizado al panel**            | `AdminKeyFilter` protege `GET/POST /api/enlaces` con `X-Admin-Key` y comparación en tiempo constante (`MessageDigest.isEqual`) cuando `APP_ADMIN_KEY` está configurada, y `application-prod.properties` desactiva `/h2-console` y `show-sql`. |
+| **Fuga de errores internos SMTP**            | `GlobalExceptionHandler` registra la traza SMTP solo en logs del servidor (`SLF4J`) y devuelve un mensaje genérico limpio al cliente.                                                                                                                      |
+| **CORS abierto**                             | `CorsConfig` restringe `/api/**` únicamente a los orígenes declarados en `APP_CORS_ORIGINS` (por defecto `http://localhost:5173` y `http://127.0.0.1:5173`).                                                                                        |
 
 ### ¿Por qué HTTPS es obligatorio y la mejor opción?
 
@@ -425,6 +405,7 @@ cd frontend && npm run build
 *(El proyecto no incluye un linter configurado como ESLint o Checkstyle.)*
 
 **Qué cubren las 12 pruebas** (aisladas del `.env` real usando `src/test/resources/application.properties`):
+
 - `GeolocalizacionServiceTest` *(3 casos)*: precisión de Haversine entre hitos reales (mismo punto `0 km`, Santiago corto y Santiago–Valparaíso) y filtrado/ordenamiento radial.
 - `UbicacionControllerIntegrationTest` *(3 casos)*: CRUD completo HTTP (`201`, `200`, `204`, `404`), rechazo `400` de coordenadas inválidas y validación de parámetros en `/cercanas` y `/distancia`.
 - `EnlaceUbicacionIntegrationTest` *(6 casos)*: flujo end-to-end con `JavaMailSender` mockeado, forward `/compartir/{token}`, captura + doble registro en `ubicaciones`, bloqueo de reutilización (`400`), expiración automática (`EXPIRADO`), rollback + `502` ante fallo SMTP, `404`/`400` en entradas inválidas y validación de orígenes CORS.
@@ -499,20 +480,14 @@ Si el enlace dice `http://localhost:8080`, solo funcionará en el computador don
 
 ## 🔭 Limitaciones conocidas y próximos pasos
 
-| Hoy | Evolución propuesta |
-| :--- | :--- |
-| Acceso al panel con clave única (`APP_ADMIN_KEY`). | Incorporar cuentas multiusuario, roles y JWT/OAuth2 si lo usan varios operadores. |
-| Mapa embebido básico de OpenStreetMap por tarjeta. | Integrar **Leaflet** con círculo de radio de precisión real y vista global de todos los equipos sincronizados. |
-| Coordenadas numéricas sin dirección textual. | Agregar **geocodificación inversa** (Nominatim) para guardar y mostrar la dirección aproximada legible. |
-| Enlaces solo vencen por tiempo y polling cada 10s. | Añadir **revocación/eliminación** de enlaces, código **QR** instantáneo, correo **HTML** y actualizaciones en tiempo real con **SSE**. |
-| Sin contenedorización ni pipeline CI. | Añadir `Dockerfile`, `docker-compose.yml` (con PostgreSQL) y GitHub Actions para correr `mvn test` y `npm run build` en cada PR. |
+| Hoy                                                   | Evolución propuesta                                                                                                                                                |
+| :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Acceso al panel con clave única (`APP_ADMIN_KEY`). | Incorporar cuentas multiusuario, roles y JWT/OAuth2 si lo usan varios operadores.                                                                                   |
+| Mapa embebido básico de OpenStreetMap por tarjeta.   | Integrar **Leaflet** con círculo de radio de precisión real y vista global de todos los equipos sincronizados.                                              |
+| Coordenadas numéricas sin dirección textual.        | Agregar **geocodificación inversa** (Nominatim) para guardar y mostrar la dirección aproximada legible.                                                     |
+| Enlaces solo vencen por tiempo y polling cada 10s.    | Añadir **revocación/eliminación** de enlaces, código **QR** instantáneo, correo **HTML** y actualizaciones en tiempo real con **SSE**. |
+| Sin contenedorización ni pipeline CI.                | Añadir `Dockerfile`, `docker-compose.yml` (con PostgreSQL) y GitHub Actions para correr `mvn test` y `npm run build` en cada PR.                           |
 
 ---
 
 <div align="center">
-
-Desarrollado por **[Tu Nombre / Usuario de GitHub](https://github.com/tu-usuario)**
-
-*Backend Java & Spring Boot · APIs REST y Persistencia JPA · Frontend React · Testing Automatizado · UX y Seguridad Aplicada*
-
-</div>

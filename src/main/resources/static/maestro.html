@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de dispositivo · Link Maestro</title>
+    <style>
+        :root {
+            --color-1: #FAF5EC;
+            --color-2: #EADFC8;
+            --color-3: #D4A373;
+            --color-4: #287271;
+            --color-5: #1D3B3A;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--color-1);
+            color: var(--color-5);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .card {
+            background: #fffdf9;
+            border: 1px solid #dfd1b6;
+            border-radius: 16px;
+            box-shadow: 0 8px 28px rgba(29, 59, 58, 0.09);
+            max-width: 460px;
+            width: 100%;
+            padding: 26px;
+        }
+        .zone-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--color-2);
+            color: var(--color-5);
+            border: 1px solid var(--color-3);
+            font-weight: 700;
+            font-size: 0.84rem;
+            padding: 5px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+        h1 { font-size: 1.32rem; margin: 0 0 8px; color: var(--color-5); }
+        p { line-height: 1.48; color: #4b6362; margin: 0 0 16px; font-size: 0.92rem; }
+        .auto-grid {
+            background: var(--color-1);
+            border: 1px solid #dfd1b6;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+        }
+        .auto-grid-title {
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #4b6362;
+            margin-bottom: 8px;
+        }
+        .spec-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .spec-chip {
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 9px;
+            border-radius: 7px;
+            background: #ffffff;
+            border: 1px solid #dfd1b6;
+            color: var(--color-5);
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--color-5);
+        }
+        input {
+            width: 100%;
+            min-height: 46px;
+            padding: 10px 13px;
+            border: 1.5px solid #dfd1b6;
+            border-radius: 10px;
+            font-size: 0.96rem;
+            color: var(--color-5);
+            background: #ffffff;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--color-4);
+            box-shadow: 0 0 0 3px rgba(40, 114, 113, 0.16);
+        }
+        button {
+            width: 100%;
+            min-height: 54px;
+            padding: 14px 20px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--color-1);
+            background: var(--color-4);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        button:hover:not(:disabled) { background: var(--color-5); }
+        button:disabled { background: #9eb5b4; cursor: not-allowed; }
+        .gps-meter {
+            display: none;
+            margin-top: 14px;
+            padding: 12px;
+            border-radius: 10px;
+            background: #edf6f5;
+            border: 1px solid rgba(40, 114, 113, 0.4);
+            font-size: 0.88rem;
+            color: var(--color-5);
+        }
+        .gps-meter.visible { display: block; }
+        .meter-track {
+            margin-top: 8px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--color-2);
+            overflow: hidden;
+        }
+        .meter-fill {
+            height: 100%;
+            width: 15%;
+            background: var(--color-4);
+            transition: width 0.35s ease;
+        }
+        .status {
+            margin-top: 14px;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            display: none;
+        }
+        .status.info { display: block; background: var(--color-2); color: var(--color-5); }
+        .status.ok { display: block; background: #edf6f5; border: 1px solid var(--color-4); color: var(--color-5); }
+        .status.error { display: block; background: #fae8e6; border: 1px solid #e7b5b0; color: #9a342e; }
+        .status a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            min-height: 46px;
+            margin-top: 12px;
+            padding: 10px 16px;
+            background: var(--color-4);
+            color: var(--color-1);
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .status a:hover { background: var(--color-5); }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="zonaPill" class="zone-pill" style="display:none;"></div>
+        <h1 id="titulo">Registro de dispositivo</h1>
+        <p id="descripcion">
+            Este enlace maestro registra tu dispositivo con <strong>GPS de máxima precisión</strong> y
+            envía automáticamente sus datos técnicos básicos (tipo, sistema operativo, navegador, zona horaria e IP)
+            únicamente al presionar el botón y aceptar el permiso del navegador.
+        </p>
+
+        <div class="auto-grid">
+            <div class="auto-grid-title">Datos auto-detectados del dispositivo</div>
+            <div id="specsRow" class="spec-row"></div>
+        </div>
+
+        <form id="formMaestro">
+            <div class="field">
+                <label for="etiquetaInput">Nombre / ID del dispositivo (auto-llenado, editable)</label>
+                <input id="etiquetaInput" type="text" maxlength="120" placeholder="Ej. Móvil Android · Juan" />
+            </div>
+
+            <div class="field">
+                <label for="pinInput">PIN de seguridad de la zona *</label>
+                <input id="pinInput" type="password" inputmode="numeric" minlength="4" maxlength="20" placeholder="Ingresa el PIN entregado" required />
+            </div>
+
+            <button id="btnRegistrar" type="submit" disabled>Calibrar GPS y registrar equipo</button>
+        </form>
+
+        <div id="gpsMeter" class="gps-meter">
+            <div id="gpsMeterText">Buscando señal GPS de alta precisión...</div>
+            <div class="meter-track"><div id="gpsMeterFill" class="meter-fill"></div></div>
+        </div>
+
+        <div id="status" class="status"></div>
+    </div>
+
+    <script>
+        const partes = window.location.pathname.split("/").filter(Boolean);
+        const token = partes[partes.length - 1];
+
+        const zonaPillEl = document.getElementById("zonaPill");
+        const tituloEl = document.getElementById("titulo");
+        const specsRowEl = document.getElementById("specsRow");
+        const etiquetaInput = document.getElementById("etiquetaInput");
+        const pinInput = document.getElementById("pinInput");
+        const btnRegistrar = document.getElementById("btnRegistrar");
+        const formMaestro = document.getElementById("formMaestro");
+        const gpsMeterEl = document.getElementById("gpsMeter");
+        const gpsMeterTextEl = document.getElementById("gpsMeterText");
+        const gpsMeterFillEl = document.getElementById("gpsMeterFill");
+        const statusEl = document.getElementById("status");
+
+        function obtenerMetadatosEquipo() {
+            const ua = navigator.userAgent || "";
+            const uaData = navigator.userAgentData;
+
+            let tipoDispositivo = "Escritorio";
+            if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+                tipoDispositivo = "Tablet";
+            } else if ((uaData && uaData.mobile) || /Mobi|Android|iPhone|iPod/i.test(ua)) {
+                tipoDispositivo = "Móvil";
+            }
+
+            let sistemaOperativo = "Desconocido";
+            if (uaData && uaData.platform) {
+                sistemaOperativo = uaData.platform;
+            } else if (/Windows NT/i.test(ua)) {
+                sistemaOperativo = "Windows";
+            } else if (/iPhone|iPod/i.test(ua)) {
+                sistemaOperativo = "iOS";
+            } else if (/iPad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+                sistemaOperativo = "iPadOS";
+            } else if (/Android/i.test(ua)) {
+                sistemaOperativo = "Android";
+            } else if (/Mac OS X/i.test(ua)) {
+                sistemaOperativo = "macOS";
+            } else if (/CrOS/i.test(ua)) {
+                sistemaOperativo = "ChromeOS";
+            } else if (/Linux/i.test(ua)) {
+                sistemaOperativo = "Linux";
+            }
+
+            let navegador = "Navegador web";
+            if (/Edg\//i.test(ua)) {
+                navegador = "Edge";
+            } else if (/OPR\/|Opera/i.test(ua)) {
+                navegador = "Opera";
+            } else if (/Firefox\//i.test(ua)) {
+                navegador = "Firefox";
+            } else if (/Chrome\/|CriOS\//i.test(ua)) {
+                navegador = "Chrome";
+            } else if (/Safari\//i.test(ua)) {
+                navegador = "Safari";
+            }
+
+            const resolucionPantalla = (window.screen && window.screen.width && window.screen.height)
+                ? `${window.screen.width}×${window.screen.height}`
+                : null;
+
+            let zonaHoraria = null;
+            try {
+                zonaHoraria = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+            } catch (e) {
+                zonaHoraria = null;
+            }
+
+            return {
+                tipoDispositivo,
+                sistemaOperativo,
+                navegador,
+                resolucionPantalla,
+                zonaHoraria,
+                idioma: navigator.language || null
+            };
+        }
+
+        const metadatos = obtenerMetadatosEquipo();
+
+        [
+            metadatos.tipoDispositivo,
+            metadatos.sistemaOperativo,
+            metadatos.navegador,
+            metadatos.resolucionPantalla,
+            metadatos.zonaHoraria
+        ].filter(Boolean).forEach((texto) => {
+            const chip = document.createElement("span");
+            chip.className = "spec-chip";
+            chip.textContent = texto;
+            specsRowEl.appendChild(chip);
+        });
+
+        function mostrarEstado(tipo, texto, urlMapa) {
+            statusEl.className = "status " + tipo;
+            statusEl.textContent = texto;
+            if (urlMapa) {
+                const link = document.createElement("a");
+                link.href = urlMapa;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = "Ver ubicación en mapa";
+                statusEl.appendChild(link);
+            }
+        }
+
+        /**
+         * Calibración multi-muestra: escucha el chip GPS hasta 12s y selecciona
+         * la muestra con menor margen de error (corta enseguida si logra <= 20 m).
+         */
+        function obtenerUbicacionMaximaPrecision() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error("Tu navegador no soporta geolocalización."));
+                    return;
+                }
+
+                let mejorPosicion = null;
+                let muestras = 0;
+                let finalizado = false;
+                const TARGET_METROS = 20;
+                const MAX_MS = 12000;
+
+                gpsMeterEl.classList.add("visible");
+                gpsMeterTextEl.textContent = "Calibrando GPS de máxima precisión...";
+                gpsMeterFillEl.style.width = "20%";
+
+                const finalizar = (watchId, timerId) => {
+                    if (finalizado) return;
+                    finalizado = true;
+                    if (watchId != null) navigator.geolocation.clearWatch(watchId);
+                    if (timerId != null) clearTimeout(timerId);
+                    gpsMeterEl.classList.remove("visible");
+                    if (mejorPosicion) {
+                        resolve(mejorPosicion);
+                    } else {
+                        reject(new Error("No se pudo obtener una señal GPS válida."));
+                    }
+                };
+
+                let watchId = null;
+                const timerId = setTimeout(() => finalizar(watchId, null), MAX_MS);
+
+                watchId = navigator.geolocation.watchPosition(
+                    (pos) => {
+                        muestras += 1;
+                        const acc = pos.coords.accuracy;
+                        if (!mejorPosicion || acc < mejorPosicion.coords.accuracy) {
+                            mejorPosicion = pos;
+                        }
+                        const mejorAcc = Math.round(mejorPosicion.coords.accuracy);
+                        const progreso = Math.min(95, Math.max(25, Math.round((TARGET_METROS / Math.max(mejorAcc, TARGET_METROS)) * 100)));
+                        gpsMeterFillEl.style.width = `${progreso}%`;
+                        gpsMeterTextEl.textContent = `Muestra #${muestras} · Mejor precisión: ~${mejorAcc} m`;
+
+                        if (mejorPosicion.coords.accuracy <= TARGET_METROS) {
+                            gpsMeterFillEl.style.width = "100%";
+                            finalizar(watchId, timerId);
+                        }
+                    },
+                    (err) => {
+                        if (mejorPosicion) {
+                            finalizar(watchId, timerId);
+                            return;
+                        }
+                        if (!finalizado) {
+                            finalizado = true;
+                            if (watchId != null) navigator.geolocation.clearWatch(watchId);
+                            clearTimeout(timerId);
+                            gpsMeterEl.classList.remove("visible");
+                            const mensajes = {
+                                1: "Permiso de ubicación denegado por el usuario.",
+                                2: "No se pudo determinar la ubicación del dispositivo.",
+                                3: "Se agotó el tiempo de espera del GPS."
+                            };
+                            reject(new Error(mensajes[err.code] || "Error al obtener la ubicación."));
+                        }
+                    },
+                    { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+                );
+            });
+        }
+
+        async function cargarMaestro() {
+            try {
+                const res = await fetch(`/api/maestros/${encodeURIComponent(token)}`);
+                if (!res.ok) {
+                    mostrarEstado("error", "Este enlace maestro no existe o no es válido.");
+                    return;
+                }
+                const data = await res.json();
+                tituloEl.textContent = data.nombre;
+                zonaPillEl.textContent = `🌍 ${data.pais} · ${data.zona}`;
+                zonaPillEl.style.display = "inline-flex";
+
+                // Auto-llenar etiqueta sugerida con datos del equipo + zona
+                if (!etiquetaInput.value) {
+                    etiquetaInput.value = `${metadatos.tipoDispositivo} ${metadatos.sistemaOperativo} · ${data.zona}`;
+                }
+
+                if (!data.activo) {
+                    mostrarEstado("error", "Este enlace maestro fue revocado por el administrador.");
+                    return;
+                }
+                if (!data.disponible) {
+                    mostrarEstado("error", "Este enlace maestro expiró o alcanzó su límite de registros.");
+                    return;
+                }
+                if (!window.isSecureContext) {
+                    mostrarEstado("error", "Este enlace maestro requiere HTTPS (o localhost) para usar GPS de alta precisión.");
+                    return;
+                }
+                btnRegistrar.disabled = false;
+            } catch (e) {
+                mostrarEstado("error", "No se pudo conectar con el servidor.");
+            }
+        }
+
+        formMaestro.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const pin = pinInput.value.trim();
+            if (pin.length < 4) {
+                mostrarEstado("error", "Ingresa un PIN válido (mínimo 4 caracteres).");
+                return;
+            }
+
+            btnRegistrar.disabled = true;
+            mostrarEstado("info", "Solicitando permiso GPS y calibrando señal...");
+
+            try {
+                const pos = await obtenerUbicacionMaximaPrecision();
+                mostrarEstado("info", "Enviando ubicación y datos del equipo...");
+
+                const payload = {
+                    pin,
+                    etiquetaOpcional: etiquetaInput.value.trim() || null,
+                    latitud: pos.coords.latitude,
+                    longitud: pos.coords.longitude,
+                    precisionMetros: pos.coords.accuracy,
+                    ...metadatos
+                };
+
+                const res = await fetch(`/api/maestros/${encodeURIComponent(token)}/registrar`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    mostrarEstado("error", data.error || "No se pudo registrar el dispositivo.");
+                    btnRegistrar.disabled = false;
+                    return;
+                }
+
+                const dirTexto = data.direccionAproximada ? ` — ${data.direccionAproximada}` : "";
+                mostrarEstado(
+                    "ok",
+                    `Dispositivo "${data.etiqueta}" registrado correctamente (precisión ~${Math.round(payload.precisionMetros)} m${dirTexto}).`,
+                    data.urlMapa
+                );
+                pinInput.value = "";
+            } catch (err) {
+                mostrarEstado("error", err.message || "Error al calibrar el GPS.");
+                btnRegistrar.disabled = false;
+            }
+        });
+
+        cargarMaestro();
+    </script>
+</body>
+</html>

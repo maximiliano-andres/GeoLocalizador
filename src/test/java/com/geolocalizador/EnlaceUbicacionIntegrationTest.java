@@ -102,22 +102,36 @@ class EnlaceUbicacionIntegrationTest {
                 .andExpect(jsonPath("$.correoEnviado").value(true))
                 .andExpect(jsonPath("$.estado").value("PENDIENTE"));
 
-        // 4. Simular que el usuario acepta permisos y reporta coordenadas reales
+        // 4. Simular que el usuario acepta permisos y reporta coordenadas + metadatos del equipo
         String reporteBody = """
                 {
                   "latitud": -33.4378,
                   "longitud": -70.6504,
-                  "precisionMetros": 18.5
+                  "precisionMetros": 18.5,
+                  "tipoDispositivo": "Escritorio",
+                  "sistemaOperativo": "macOS",
+                  "navegador": "Chrome",
+                  "resolucionPantalla": "1440×900",
+                  "zonaHoraria": "America/Santiago",
+                  "idioma": "es-CL"
                 }
                 """;
 
         mockMvc.perform(post("/api/enlaces/{token}/ubicacion", token)
+                        .header("CF-Connecting-IP", "186.10.25.42")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(reporteBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("COMPLETADO"))
                 .andExpect(jsonPath("$.latitud").value(-33.4378))
                 .andExpect(jsonPath("$.longitud").value(-70.6504))
+                .andExpect(jsonPath("$.tipoDispositivo").value("Escritorio"))
+                .andExpect(jsonPath("$.sistemaOperativo").value("macOS"))
+                .andExpect(jsonPath("$.navegador").value("Chrome"))
+                .andExpect(jsonPath("$.resolucionPantalla").value("1440×900"))
+                .andExpect(jsonPath("$.zonaHoraria").value("America/Santiago"))
+                .andExpect(jsonPath("$.idioma").value("es-CL"))
+                .andExpect(jsonPath("$.ipOrigen").value("186.10.25.42"))
                 .andExpect(jsonPath("$.urlMapa", containsString("openstreetmap.org")));
 
         // 5. Confirmar que también se registró en /api/ubicaciones

@@ -45,7 +45,24 @@
             border-radius: 999px;
             margin-bottom: 14px;
         }
-        p { line-height: 1.5; color: #4b6362; margin: 0 0 20px; }
+        p { line-height: 1.5; color: #4b6362; margin: 0 0 16px; }
+        .device-preview {
+            background: var(--color-1);
+            border: 1px solid #dfd1b6;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 18px;
+            font-size: 0.84rem;
+            color: var(--color-5);
+        }
+        .device-preview strong {
+            display: block;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: #4b6362;
+            margin-bottom: 4px;
+        }
         button {
             width: 100%;
             min-height: 52px;
@@ -93,9 +110,15 @@
         <div id="etiqueta" class="etiqueta" style="display:none;"></div>
         <p id="descripcion">
             Esta página solicita permiso a tu navegador para compartir tu ubicación actual
-            (latitud y longitud) únicamente para esta solicitud. No se enviará ningún dato
-            hasta que presiones el botón y aceptes el permiso del navegador.
+            (latitud y longitud) junto con los datos técnicos básicos de este equipo
+            (tipo de dispositivo, sistema operativo, navegador, zona horaria e IP de conexión)
+            únicamente para verificar esta solicitud. No se enviará ningún dato hasta que
+            presiones el botón y aceptes el permiso del navegador.
         </p>
+        <div id="devicePreview" class="device-preview" style="display:none;">
+            <strong>Equipo detectado que se reportará</strong>
+            <span id="devicePreviewText"></span>
+        </div>
         <button id="btnCompartir" disabled>Compartir mi ubicación</button>
         <div id="status" class="status"></div>
     </div>
@@ -106,6 +129,86 @@
         const btn = document.getElementById("btnCompartir");
         const statusEl = document.getElementById("status");
         const etiquetaEl = document.getElementById("etiqueta");
+        const devicePreviewEl = document.getElementById("devicePreview");
+        const devicePreviewTextEl = document.getElementById("devicePreviewText");
+
+        function obtenerMetadatosEquipo() {
+            const ua = navigator.userAgent || "";
+            const uaData = navigator.userAgentData;
+
+            let tipoDispositivo = "Escritorio";
+            if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+                tipoDispositivo = "Tablet";
+            } else if ((uaData && uaData.mobile) || /Mobi|Android|iPhone|iPod/i.test(ua)) {
+                tipoDispositivo = "Móvil";
+            }
+
+            let sistemaOperativo = "Desconocido";
+            if (uaData && uaData.platform) {
+                sistemaOperativo = uaData.platform;
+            } else if (/Windows NT/i.test(ua)) {
+                sistemaOperativo = "Windows";
+            } else if (/iPhone|iPod/i.test(ua)) {
+                sistemaOperativo = "iOS";
+            } else if (/iPad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+                sistemaOperativo = "iPadOS";
+            } else if (/Android/i.test(ua)) {
+                sistemaOperativo = "Android";
+            } else if (/Mac OS X/i.test(ua)) {
+                sistemaOperativo = "macOS";
+            } else if (/CrOS/i.test(ua)) {
+                sistemaOperativo = "ChromeOS";
+            } else if (/Linux/i.test(ua)) {
+                sistemaOperativo = "Linux";
+            }
+
+            let navegador = "Navegador web";
+            if (/Edg\//i.test(ua)) {
+                navegador = "Edge";
+            } else if (/OPR\/|Opera/i.test(ua)) {
+                navegador = "Opera";
+            } else if (/Firefox\//i.test(ua)) {
+                navegador = "Firefox";
+            } else if (/Chrome\/|CriOS\//i.test(ua)) {
+                navegador = "Chrome";
+            } else if (/Safari\//i.test(ua)) {
+                navegador = "Safari";
+            }
+
+            const resolucionPantalla = (window.screen && window.screen.width && window.screen.height)
+                ? `${window.screen.width}×${window.screen.height}`
+                : null;
+
+            let zonaHoraria = null;
+            try {
+                zonaHoraria = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+            } catch (e) {
+                zonaHoraria = null;
+            }
+
+            const idioma = navigator.language || null;
+
+            return {
+                tipoDispositivo,
+                sistemaOperativo,
+                navegador,
+                resolucionPantalla,
+                zonaHoraria,
+                idioma
+            };
+        }
+
+        const metadatosEquipo = obtenerMetadatosEquipo();
+        const resumenEquipo = [
+            metadatosEquipo.tipoDispositivo,
+            metadatosEquipo.sistemaOperativo,
+            metadatosEquipo.navegador,
+            metadatosEquipo.zonaHoraria
+        ].filter(Boolean).join(" · ");
+        if (resumenEquipo) {
+            devicePreviewTextEl.textContent = resumenEquipo;
+            devicePreviewEl.style.display = "block";
+        }
 
         function mostrarEstado(tipo, texto, urlMapa) {
             statusEl.className = "status " + tipo;
@@ -166,7 +269,8 @@
                     const payload = {
                         latitud: pos.coords.latitude,
                         longitud: pos.coords.longitude,
-                        precisionMetros: pos.coords.accuracy
+                        precisionMetros: pos.coords.accuracy,
+                        ...metadatosEquipo
                     };
 
                     try {

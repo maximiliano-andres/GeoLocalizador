@@ -4,6 +4,7 @@ import com.geolocalizador.dto.CrearEnlaceRequest;
 import com.geolocalizador.dto.EnlaceResponse;
 import com.geolocalizador.dto.ReportarUbicacionRequest;
 import com.geolocalizador.service.EnlaceUbicacionService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -46,8 +47,9 @@ public class EnlaceUbicacionController {
     @PostMapping("/{token}/ubicacion")
     public EnlaceResponse registrarUbicacion(
             @PathVariable String token,
-            @Valid @RequestBody ReportarUbicacionRequest request) {
-        return enlaceService.registrarUbicacion(token, request, obtenerBaseUrl());
+            @Valid @RequestBody ReportarUbicacionRequest request,
+            HttpServletRequest httpRequest) {
+        return enlaceService.registrarUbicacion(token, request, obtenerBaseUrl(), extraerIpCliente(httpRequest));
     }
 
     @PatchMapping("/{token}/revocar")
@@ -71,6 +73,29 @@ public class EnlaceUbicacionController {
             return configuredBaseUrl;
         }
         return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+    }
+
+    private static String extraerIpCliente(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String cfIp = request.getHeader("CF-Connecting-IP");
+        if (cfIp != null && !cfIp.isBlank()) {
+            return limitar(cfIp.trim(), 64);
+        }
+        String xff = request.getHeader("X-Forwarded-For");
+        if (xff != null && !xff.isBlank()) {
+            String primera = xff.split(",")[0].trim();
+            if (!primera.isEmpty()) {
+                return limitar(primera, 64);
+            }
+        }
+        String remote = request.getRemoteAddr();
+        return (remote != null && !remote.isBlank()) ? limitar(remote.trim(), 64) : null;
+    }
+
+    private static String limitar(String valor, int max) {
+        return valor.length() > max ? valor.substring(0, max) : valor;
     }
 
     private static String validarYNormalizarBaseUrl(String rawUrl) {

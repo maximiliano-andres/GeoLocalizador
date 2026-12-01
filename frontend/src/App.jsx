@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import MapaInteractivo from './components/MapaInteractivo.jsx';
+import MaestrosModal from './components/MaestrosModal.jsx';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 
@@ -74,6 +75,19 @@ function describirPrecision(metros) {
   return { nivel: 'Aproximada', detalle: `~${m} m`, clase: 'baja' };
 }
 
+function iconoTipoDispositivo(tipo) {
+  if (!tipo) return '🖥';
+  const t = tipo.toLowerCase();
+  if (t.includes('móvil') || t.includes('movil') || t.includes('tablet')) return '📱';
+  return '💻';
+}
+
+function resumenEquipoCorto(item) {
+  return [item.tipoDispositivo, item.sistemaOperativo, item.navegador]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function construirUrlEmbedOsm(lat, lon) {
   const delta = 0.005;
   const bbox = `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`;
@@ -86,8 +100,10 @@ export default function App() {
   const [minutosExpiracion, setMinutosExpiracion] = useState(30);
 
   const [enlaces, setEnlaces] = useState([]);
+  const [maestros, setMaestros] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [filtroMetrica, setFiltroMetrica] = useState('TODOS'); // TODOS | COMPLETADO | PENDIENTE | EXPIRADO
+  const [filtroZona, setFiltroZona] = useState('TODAS');
   const [seleccionadoToken, setSeleccionadoToken] = useState(null);
   const [verTodosEnMapa, setVerTodosEnMapa] = useState(false);
   const [accionEnCursoToken, setAccionEnCursoToken] = useState(null);
@@ -103,7 +119,9 @@ export default function App() {
   const [dispositivosAbiertos, setDispositivosAbiertos] = useState({});
 
   const [modalCrearAbierto, setModalCrearAbierto] = useState(false);
+  const [modalMaestrosAbierto, setModalMaestrosAbierto] = useState(false);
   const [mostrarGuia, setMostrarGuia] = useState(false);
+  const [detallesMapaAbiertos, setDetallesMapaAbiertos] = useState(false);
 
   const [cargandoLista, setCargandoLista] = useState(false);
   const [conectado, setConectado] = useState(true);
@@ -167,13 +185,31 @@ export default function App() {
     }
   }, [adminKey]);
 
+  const cargarMaestros = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/maestros`, {
+        headers: adminKey ? { 'X-Admin-Key': adminKey } : {}
+      });
+      if (res.status === 401) {
+        setRequiereClave(true);
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      setMaestros(data);
+    } catch {
+      // Silencioso; el estado de conexión ya lo reporta cargarEnlaces
+    }
+  }, [adminKey]);
+
   useEffect(() => {
     cargarEnlaces();
+    cargarMaestros();
     return () => {
       if (abortRef.current) abortRef.current.abort();
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, [cargarEnlaces]);
+  }, [cargarEnlaces, cargarMaestros]);
 
   useEffect(() => {
     const reloj = setInterval(() => setAhoraMs(Date.now()), 30000);
@@ -205,6 +241,7 @@ export default function App() {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setModalCrearAbierto(false);
+        setModalMaestrosAbierto(false);
         setMostrarGuia(false);
       }
     };
@@ -245,16 +282,39 @@ export default function App() {
     [sincronizadosTodos, seleccionadoToken]
   );
 
+  const zonasDisponibles = useMemo(() => {
+    const set = new Set();
+    enlaces.forEach((item) => {
+      if (item.pais && item.zona) {
+        set.add(`${item.pais} · ${item.zona}`);
+      } else if (item.pais) {
+        set.add(item.pais);
+      }
+    });
+    return Array.from(set).sort();
+  }, [enlaces]);
+
   const enlacesPorBusqueda = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    if (!q) return enlaces;
-    return enlaces.filter(
-      (item) =>
+    return enlaces.filter((item) => {
+      if (filtroZona !== 'TODAS') {
+        const claveZona = item.pais && item.zona ? `${item.pais} · ${item.zona}` : item.pais || '';
+        if (claveZona !== filtroZona) return false;
+      }
+      if (!q) return true;
+      return (
         (item.etiqueta && item.etiqueta.toLowerCase().includes(q)) ||
         (item.correoDestino && item.correoDestino.toLowerCase().includes(q)) ||
-        (item.token && item.token.toLowerCase().includes(q))
-    );
-  }, [enlaces, busqueda]);
+        (item.token && item.token.toLowerCase().includes(q)) ||
+        (item.sistemaOperativo && item.sistemaOperativo.toLowerCase().includes(q)) ||
+        (item.tipoDispositivo && item.tipoDispositivo.toLowerCase().includes(q)) ||
+        (item.navegador && item.navegador.toLowerCase().includes(q)) ||
+        (item.ipOrigen && item.ipOrigen.toLowerCase().includes(q)) ||
+        (item.pais && item.pais.toLowerCase().includes(q)) ||
+        (item.zona && item.zona.toLowerCase().includes(q))
+      );
+    });
+  }, [enlaces, busqueda, filtroZona]);
 
   const grupos = useMemo(
     () => ({
@@ -530,6 +590,11 @@ export default function App() {
           <div className="device-body">
             <div className="device-meta-row">
               <span className={`badge badge-${info.clase}`}>{info.texto}</span>
+              {item.pais && (
+                <span className="badge badge-zone">
+                  🌍 {item.pais}{item.zona ? ` · ${item.zona}` : ''}
+                </span>
+              )}
               {item.correoEnviado && item.correoDestino && (
                 <span className="badge badge-mail" title={item.correoDestino}>
                   ✉ {item.correoDestino}
@@ -604,6 +669,24 @@ export default function App() {
               <>
                 {item.direccionAproximada && (
                   <div className="device-address">📍 {item.direccionAproximada}</div>
+                )}
+                {(resumenEquipoCorto(item) || item.ipOrigen || item.zonaHoraria || item.resolucionPantalla) && (
+                  <div className="device-specs" aria-label="Datos técnicos del equipo">
+                    {resumenEquipoCorto(item) && (
+                      <span className="spec-chip spec-main">
+                        {iconoTipoDispositivo(item.tipoDispositivo)} {resumenEquipoCorto(item)}
+                      </span>
+                    )}
+                    {item.ipOrigen && (
+                      <span className="spec-chip">IP {item.ipOrigen}</span>
+                    )}
+                    {item.resolucionPantalla && (
+                      <span className="spec-chip">{item.resolucionPantalla}</span>
+                    )}
+                    {item.zonaHoraria && (
+                      <span className="spec-chip">{item.zonaHoraria}</span>
+                    )}
+                  </div>
                 )}
                 <div className="device-coords">
                   <span className="coords-val">
@@ -787,6 +870,22 @@ export default function App() {
           </button>
           <button
             type="button"
+            className="btn-maestros"
+            onClick={() => {
+              cargarMaestros();
+              setModalMaestrosAbierto(true);
+            }}
+            title="Gestionar Links Maestros por país y zona"
+          >
+            🌐 Maestros
+            {maestros.filter((m) => m.disponible).length > 0 && (
+              <span className="btn-count-pill">
+                {maestros.filter((m) => m.disponible).length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             className="btn-cta"
             onClick={() => {
               setUltimoCreado(null);
@@ -821,6 +920,20 @@ export default function App() {
                 </button>
               )}
             </div>
+
+            {zonasDisponibles.length > 0 && (
+              <select
+                className="zone-select"
+                value={filtroZona}
+                onChange={(e) => setFiltroZona(e.target.value)}
+                aria-label="Filtrar por país y zona"
+              >
+                <option value="TODAS">🌍 Todos los países y zonas ({zonasDisponibles.length})</option>
+                {zonasDisponibles.map((z) => (
+                  <option key={z} value={z}>{z}</option>
+                ))}
+              </select>
+            )}
 
             <div className="sidebar-subtools">
               <span className="sidebar-count">
@@ -900,88 +1013,136 @@ export default function App() {
           </div>
         </aside>
 
-        {/* Mapa Dominante Interactivo (Leaflet + radio de precisión) */}
+        {/* Mapa Dominante Interactivo (Leaflet sin superposiciones — barras ancladas por Ley de Fitts) */}
         <main className="map-stage" aria-label="Mapa de ubicación dominante">
           {equipoEnMapa ? (
             <>
-              <MapaInteractivo
-                dispositivos={sincronizadosTodos}
-                seleccionadoToken={equipoEnMapa.token}
-                verTodos={verTodosEnMapa}
-                onSeleccionar={(token) => {
-                  setSeleccionadoToken(token);
-                  setVerTodosEnMapa(false);
-                }}
-              />
-
-              {/* Tarjeta flotante superior con contexto del equipo */}
-              <div className="map-hud-top">
-                <div className="hud-device">
-                  <span className="hud-badge">
-                    {verTodosEnMapa
-                      ? `✓ Mostrando ${sincronizadosTodos.length} sincronizados`
-                      : '✓ Sincronizado'}
-                  </span>
-                  <h2>{equipoEnMapa.etiqueta}</h2>
-                  {equipoEnMapa.direccionAproximada && (
-                    <div className="hud-address">📍 {equipoEnMapa.direccionAproximada}</div>
-                  )}
-                  <div className="hud-meta">
-                    <span className="coords-val">
-                      {equipoEnMapa.latitud.toFixed(6)}, {equipoEnMapa.longitud.toFixed(6)}
+              {/* Barra superior anclada (fuera del mapa): 1 línea compacta + detalles desplegables */}
+              <div className="map-bar-top">
+                <div className="map-bar-main">
+                  <div className="map-bar-identity">
+                    <span className="hud-badge">
+                      {verTodosEnMapa ? `✓ ${sincronizadosTodos.length} en mapa` : '✓ Sincronizado'}
                     </span>
+                    {equipoEnMapa.pais && (
+                      <span className="badge badge-zone">
+                        🌍 {equipoEnMapa.pais}{equipoEnMapa.zona ? ` · ${equipoEnMapa.zona}` : ''}
+                      </span>
+                    )}
+                    <h2 className="map-bar-title">{equipoEnMapa.etiqueta}</h2>
                     {precisionMapa && (
                       <span className={`precision-pill prec-${precisionMapa.clase}`}>
-                        {precisionMapa.nivel} ({precisionMapa.detalle})
+                        {precisionMapa.detalle}
+                      </span>
+                    )}
+                    {equipoEnMapa.direccionAproximada && (
+                      <span className="map-bar-addr" title={equipoEnMapa.direccionAproximada}>
+                        📍 {equipoEnMapa.direccionAproximada}
                       </span>
                     )}
                   </div>
-                  <div className="hud-time">
-                    Recibida el {formatearFecha(equipoEnMapa.fechaCaptura)}
-                    {equipoEnMapa.correoDestino ? ` · ${equipoEnMapa.correoDestino}` : ''}
+
+                  <div className="map-bar-controls">
+                    <button
+                      type="button"
+                      className={`btn-action btn-details-toggle ${detallesMapaAbiertos ? 'btn-details-active' : ''}`}
+                      onClick={() => setDetallesMapaAbiertos((v) => !v)}
+                      aria-expanded={detallesMapaAbiertos}
+                    >
+                      {detallesMapaAbiertos ? 'Ocultar ficha ▴' : 'Ficha técnica ▾'}
+                    </button>
+
+                    {sincronizadosTodos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className={`btn-action ${verTodosEnMapa ? 'btn-action-primary' : ''}`}
+                          onClick={() => setVerTodosEnMapa((v) => !v)}
+                        >
+                          {verTodosEnMapa ? 'Enfocar 1' : `Ver todos (${sincronizadosTodos.length})`}
+                        </button>
+                        <div className="hud-pager">
+                          <button
+                            type="button"
+                            className="hud-pager-btn"
+                            onClick={() => navegarMapa(-1)}
+                            aria-label="Equipo anterior"
+                            title="Equipo anterior"
+                          >
+                            ←
+                          </button>
+                          <span className="hud-pager-count">
+                            {indiceEnMapa}/{sincronizadosTodos.length}
+                          </span>
+                          <button
+                            type="button"
+                            className="hud-pager-btn"
+                            onClick={() => navegarMapa(1)}
+                            aria-label="Siguiente equipo"
+                            title="Siguiente equipo"
+                          >
+                            →
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {sincronizadosTodos.length > 1 && (
-                  <div className="hud-controls-right">
-                    <button
-                      type="button"
-                      className={`hud-mode-btn ${verTodosEnMapa ? 'hud-mode-active' : ''}`}
-                      onClick={() => setVerTodosEnMapa((v) => !v)}
-                    >
-                      {verTodosEnMapa
-                        ? 'Enfocar equipo'
-                        : `Ver todos (${sincronizadosTodos.length})`}
-                    </button>
-                    <div className="hud-pager">
-                      <button
-                        type="button"
-                        className="hud-pager-btn"
-                        onClick={() => navegarMapa(-1)}
-                        aria-label="Equipo anterior"
-                        title="Equipo anterior"
-                      >
-                        ←
-                      </button>
-                      <span className="hud-pager-count">
-                        {indiceEnMapa} / {sincronizadosTodos.length}
+                {detallesMapaAbiertos && (
+                  <div className="map-bar-details">
+                    <div className="map-details-row">
+                      <span className="coords-val">
+                        {equipoEnMapa.latitud.toFixed(6)}, {equipoEnMapa.longitud.toFixed(6)}
                       </span>
-                      <button
-                        type="button"
-                        className="hud-pager-btn"
-                        onClick={() => navegarMapa(1)}
-                        aria-label="Siguiente equipo"
-                        title="Siguiente equipo"
-                      >
-                        →
-                      </button>
+                      {precisionMapa && (
+                        <span className={`precision-pill prec-${precisionMapa.clase}`}>
+                          {precisionMapa.nivel} ({precisionMapa.detalle})
+                        </span>
+                      )}
+                      <span className="meta">
+                        Recibida el {formatearFecha(equipoEnMapa.fechaCaptura)}
+                        {equipoEnMapa.correoDestino ? ` · ${equipoEnMapa.correoDestino}` : ''}
+                      </span>
                     </div>
+
+                    {(resumenEquipoCorto(equipoEnMapa) || equipoEnMapa.ipOrigen || equipoEnMapa.zonaHoraria || equipoEnMapa.resolucionPantalla) && (
+                      <div className="hud-device-specs">
+                        {resumenEquipoCorto(equipoEnMapa) && (
+                          <span className="spec-chip spec-main">
+                            {iconoTipoDispositivo(equipoEnMapa.tipoDispositivo)} {resumenEquipoCorto(equipoEnMapa)}
+                          </span>
+                        )}
+                        {equipoEnMapa.ipOrigen && (
+                          <span className="spec-chip">IP {equipoEnMapa.ipOrigen}</span>
+                        )}
+                        {equipoEnMapa.resolucionPantalla && (
+                          <span className="spec-chip">{equipoEnMapa.resolucionPantalla}</span>
+                        )}
+                        {equipoEnMapa.zonaHoraria && (
+                          <span className="spec-chip">{equipoEnMapa.zonaHoraria}</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Barra flotante inferior de acciones rápidas (Ley de Fitts) */}
-              <div className="map-hud-bottom">
+              {/* Lienzo 100% despejado del mapa */}
+              <div className="map-canvas-wrap">
+                <MapaInteractivo
+                  dispositivos={sincronizadosTodos}
+                  seleccionadoToken={equipoEnMapa.token}
+                  verTodos={verTodosEnMapa}
+                  onSeleccionar={(token) => {
+                    setSeleccionadoToken(token);
+                    setVerTodosEnMapa(false);
+                  }}
+                />
+              </div>
+
+              {/* Barra inferior anclada al borde (Ley de Fitts: acceso rápido sin tapar el mapa) */}
+              <div className="map-bar-bottom">
                 <button
                   type="button"
                   className="btn-action btn-action-primary"
@@ -1292,6 +1453,18 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <MaestrosModal
+        abierto={modalMaestrosAbierto}
+        onCerrar={() => setModalMaestrosAbierto(false)}
+        maestros={maestros}
+        apiBase={API_BASE}
+        adminKey={adminKey}
+        onAuthRequired={() => setRequiereClave(true)}
+        onRecargarMaestros={cargarMaestros}
+        onCopiar={copiarTexto}
+        onToast={mostrarToast}
+      />
 
       {toast && (
         <div className="toast" role="status" aria-live="polite">

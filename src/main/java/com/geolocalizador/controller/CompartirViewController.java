@@ -11,4 +11,9 @@ public class CompartirViewController {
     public String mostrarPaginaCompartir(@PathVariable String token) {
         return "forward:/compartir.html";
     }
+
+    @GetMapping("/maestro/{token}")
+    public String mostrarPaginaMaestro(@PathVariable String token) {
+        return "forward:/maestro.html";
+    }
 }

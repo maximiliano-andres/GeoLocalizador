@@ -123,6 +123,14 @@ public class EnlaceUbicacionService {
 
     @Transactional
     public EnlaceResponse registrarUbicacion(String token, ReportarUbicacionRequest request, String baseUrl) {
+        return registrarUbicacion(token, request, baseUrl, null);
+    }
+
+    @Transactional
+    public EnlaceResponse registrarUbicacion(String token,
+                                             ReportarUbicacionRequest request,
+                                             String baseUrl,
+                                             String ipOrigen) {
         EnlaceUbicacion enlace = buscarEntidadPorToken(token);
         actualizarExpiracionSiCorresponde(enlace);
 
@@ -141,6 +149,13 @@ public class EnlaceUbicacionService {
         enlace.setLongitud(request.longitud());
         enlace.setPrecisionMetros(request.precisionMetros());
         enlace.setDireccionAproximada(direccionAproximada);
+        enlace.setTipoDispositivo(limpiarTexto(request.tipoDispositivo()));
+        enlace.setSistemaOperativo(limpiarTexto(request.sistemaOperativo()));
+        enlace.setNavegador(limpiarTexto(request.navegador()));
+        enlace.setResolucionPantalla(limpiarTexto(request.resolucionPantalla()));
+        enlace.setZonaHoraria(limpiarTexto(request.zonaHoraria()));
+        enlace.setIdioma(limpiarTexto(request.idioma()));
+        enlace.setIpOrigen(limpiarTexto(ipOrigen));
         enlace.setFechaCaptura(Instant.now());
         enlace.setEstado(EnlaceUbicacion.Estado.COMPLETADO);
         EnlaceUbicacion actualizado = enlaceRepository.save(enlace);
@@ -186,5 +201,13 @@ public class EnlaceUbicacionService {
             enlace.setEstado(EnlaceUbicacion.Estado.EXPIRADO);
             enlaceRepository.save(enlace);
         }
+    }
+
+    private static String limpiarTexto(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String trimmed = valor.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

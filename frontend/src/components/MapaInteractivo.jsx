@@ -104,6 +104,12 @@ export default function MapaInteractivo({
       const direccionHtml = item.direccionAproximada
         ? `<div class="geo-popup-addr">${escaparHtml(item.direccionAproximada)}</div>`
         : '';
+      const equipoResumen = [item.tipoDispositivo, item.sistemaOperativo, item.navegador]
+        .filter(Boolean)
+        .join(' · ');
+      const equipoHtml = equipoResumen
+        ? `<div class="geo-popup-addr">${escaparHtml(equipoResumen)}${item.ipOrigen ? ' · IP ' + escaparHtml(item.ipOrigen) : ''}</div>`
+        : '';
       const precisionHtml =
         item.precisionMetros != null
           ? `<div class="geo-popup-meta">Precisión aprox. ${Math.round(item.precisionMetros)} m</div>`
@@ -118,6 +124,7 @@ export default function MapaInteractivo({
         `<div class="geo-popup">
           <strong>${escaparHtml(item.etiqueta)}</strong>
           ${direccionHtml}
+          ${equipoHtml}
           ${precisionHtml}
         </div>`
       );

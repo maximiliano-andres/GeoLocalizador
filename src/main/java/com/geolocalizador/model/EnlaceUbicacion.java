@@ -48,6 +48,36 @@ public class EnlaceUbicacion {
     @Column(length = 300)
     private String direccionAproximada;
 
+    @Column(length = 40)
+    private String tipoDispositivo;
+
+    @Column(length = 80)
+    private String sistemaOperativo;
+
+    @Column(length = 80)
+    private String navegador;
+
+    @Column(length = 40)
+    private String resolucionPantalla;
+
+    @Column(length = 80)
+    private String zonaHoraria;
+
+    @Column(length = 32)
+    private String idioma;
+
+    @Column(length = 64)
+    private String ipOrigen;
+
+    @Column(length = 80)
+    private String pais;
+
+    @Column(length = 100)
+    private String zona;
+
+    @Column(length = 64)
+    private String maestroToken;
+
     @Column(nullable = false, updatable = false)
     private Instant fechaCreacion;
 
@@ -182,5 +212,85 @@ public class EnlaceUbicacion {
 
     public void setErrorCorreo(String errorCorreo) {
         this.errorCorreo = errorCorreo;
+    }
+
+    public String getTipoDispositivo() {
+        return tipoDispositivo;
+    }
+
+    public void setTipoDispositivo(String tipoDispositivo) {
+        this.tipoDispositivo = tipoDispositivo;
+    }
+
+    public String getSistemaOperativo() {
+        return sistemaOperativo;
+    }
+
+    public void setSistemaOperativo(String sistemaOperativo) {
+        this.sistemaOperativo = sistemaOperativo;
+    }
+
+    public String getNavegador() {
+        return navegador;
+    }
+
+    public void setNavegador(String navegador) {
+        this.navegador = navegador;
+    }
+
+    public String getResolucionPantalla() {
+        return resolucionPantalla;
+    }
+
+    public void setResolucionPantalla(String resolucionPantalla) {
+        this.resolucionPantalla = resolucionPantalla;
+    }
+
+    public String getZonaHoraria() {
+        return zonaHoraria;
+    }
+
+    public void setZonaHoraria(String zonaHoraria) {
+        this.zonaHoraria = zonaHoraria;
+    }
+
+    public String getIdioma() {
+        return idioma;
+    }
+
+    public void setIdioma(String idioma) {
+        this.idioma = idioma;
+    }
+
+    public String getIpOrigen() {
+        return ipOrigen;
+    }
+
+    public void setIpOrigen(String ipOrigen) {
+        this.ipOrigen = ipOrigen;
+    }
+
+    public String getPais() {
+        return pais;
+    }
+
+    public void setPais(String pais) {
+        this.pais = pais;
+    }
+
+    public String getZona() {
+        return zona;
+    }
+
+    public void setZona(String zona) {
+        this.zona = zona;
+    }
+
+    public String getMaestroToken() {
+        return maestroToken;
+    }
+
+    public void setMaestroToken(String maestroToken) {
+        this.maestroToken = maestroToken;
     }
 }

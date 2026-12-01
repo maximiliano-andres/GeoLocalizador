@@ -13,6 +13,10 @@ export default defineConfig({
       '/compartir': {
         target: 'http://localhost:8080',
         changeOrigin: true
+      },
+      '/maestro': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
       }
     }
   }

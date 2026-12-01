@@ -36,9 +36,13 @@ public class AdminKeyFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         boolean esRutaAdmin = "/api/enlaces".equals(path)
                 || "/api/enlaces/".equals(path)
+                || "/api/maestros".equals(path)
+                || "/api/maestros/".equals(path)
                 || (path.startsWith("/api/enlaces/") && ("DELETE".equalsIgnoreCase(method)
                         || "PATCH".equalsIgnoreCase(method)
-                        || path.endsWith("/reenviar-correo")));
+                        || path.endsWith("/reenviar-correo")))
+                || (path.startsWith("/api/maestros/") && ("DELETE".equalsIgnoreCase(method)
+                        || "PATCH".equalsIgnoreCase(method)));
         if (!esRutaAdmin) {
             filterChain.doFilter(request, response);
             return;
